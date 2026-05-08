@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日历清单 · 未来事件能力三方向</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      color: #172023;
+      background: #dfe7e9;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255,255,255,0.82), transparent 24%),
+        radial-gradient(circle at 86% 12%, rgba(151,180,190,0.34), transparent 25%),
+        linear-gradient(135deg, #f0f4f4 0%, #d7e1e3 52%, #bdced3 100%);
+    }
+
+    button, input { font: inherit; }
+
+    .page {
+      width: min(1860px, 100%);
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 28px;
+      margin-bottom: 22px;
+    }
+
+    .intro h1 {
+      margin: 0 0 8px;
+      font-size: 36px;
+      line-height: 1.06;
+      letter-spacing: 0;
+    }
+
+    .intro p {
+      margin: 0;
+      max-width: 840px;
+      color: rgba(23,32,35,0.64);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .intro aside {
+      max-width: 500px;
+      color: rgba(23,32,35,0.58);
+      font-size: 12px;
+      line-height: 1.65;
+      text-align: right;
+    }
+
+    .directions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(570px, 1fr));
+      gap: 20px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .direction {
+      min-width: 570px;
+      display: grid;
+      grid-template-rows: auto 700px auto;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 26px 76px rgba(34,47,52,0.18);
+    }
+
+    .head {
+      min-height: 168px;
+      display: grid;
+      gap: 10px;
+      padding: 22px 24px;
+      background: var(--head);
+      color: var(--ink);
+    }
+
+    .head h2 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.14;
+      letter-spacing: 0;
+    }
+
+    .head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      padding: 5px 9px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .canvas {
+      position: relative;
+      overflow: hidden;
+      background: var(--wallpaper);
+    }
+
+    .foot {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr);
+      gap: 18px;
+      min-height: 160px;
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--foot);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .foot b {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .mini {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .mini strong {
+      display: block;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .mini div {
+      display: grid;
+      gap: 6px;
+      padding: 12px;
+      font-size: 11px;
+    }
+
+    .horizon {
+      --ink: #142022;
+      --muted: rgba(20,32,34,0.62);
+      --line: rgba(20,32,34,0.13);
+      --head: rgba(247,250,250,0.92);
+      --foot: rgba(241,247,247,0.88);
+      --panel: rgba(255,255,255,0.58);
+      --wallpaper:
+        linear-gradient(90deg, rgba(255,255,255,0.18) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255,255,255,0.14) 1px, transparent 1px),
+        linear-gradient(135deg, #bed0d4, #dce8ea);
+    }
+
+    .horizon-shell {
+      position: absolute;
+      inset: 34px;
+      display: grid;
+      grid-template-rows: 58px minmax(0, 1fr) 150px;
+      border: 1px solid rgba(255,255,255,0.66);
+      border-radius: 8px;
+      background: rgba(246,251,251,0.58);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 22px 60px rgba(49,67,72,0.18);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar b { font-size: 15px; }
+    .topbar span { color: var(--muted); font-size: 12px; }
+
+    .horizon-body {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .date-stack {
+      border-right: 1px solid var(--line);
+      padding: 18px;
+      display: grid;
+      align-content: start;
+      gap: 16px;
+    }
+
+    .date-stack .big {
+      font-size: 72px;
+      line-height: 0.9;
+      font-weight: 760;
+    }
+
+    .date-stack p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .quick-add {
+      display: grid;
+      grid-template-columns: 1fr 54px;
+      gap: 8px;
+    }
+
+    .quick-add input {
+      height: 34px;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.64);
+      padding: 0 10px;
+      color: var(--muted);
+    }
+
+    .quick-add button {
+      border: 0;
+      border-radius: 8px;
+      background: #3d7971;
+      color: white;
+      font-weight: 700;
+    }
+
+    .horizon-days {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(76px, 1fr));
+      gap: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .h-day {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+      border-right: 1px solid var(--line);
+      padding: 14px 10px;
+      background: rgba(255,255,255,0.24);
+    }
+
+    .h-day.today {
+      background: rgba(255,255,255,0.62);
+      box-shadow: inset 0 0 0 2px rgba(61,121,113,0.58);
+    }
+
+    .h-day b {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .h-day small {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .events {
+      display: grid;
+      align-content: end;
+      gap: 8px;
+    }
+
+    .event {
+      border-radius: 7px;
+      padding: 7px;
+      background: rgba(61,121,113,0.14);
+      color: #254944;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .event.work { background: rgba(183,133,76,0.18); color: #77522e; }
+    .event.personal { background: rgba(88,111,153,0.16); color: #3c4b70; }
+
+    .horizon-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      border-top: 1px solid var(--line);
+    }
+
+    .summary {
+      padding: 14px 16px;
+      border-right: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .summary b {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 5px;
+    }
+
+    .matrix {
+      --ink: #272218;
+      --muted: rgba(39,34,24,0.62);
+      --line: rgba(93,70,42,0.16);
+      --head: #f7ecd6;
+      --foot: #efe4c9;
+      --panel: rgba(255,250,232,0.86);
+      --wallpaper:
+        linear-gradient(90deg, rgba(98,85,48,0.08) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(98,85,48,0.06) 1px, transparent 1px),
+        linear-gradient(135deg, #e3d4b4, #f7edd8);
+    }
+
+    .matrix-shell {
+      position: absolute;
+      inset: 34px;
+      display: grid;
+      grid-template-rows: 58px minmax(0, 1fr);
+      border-radius: 8px;
+      border: 1px solid rgba(93,70,42,0.18);
+      background: rgba(255,249,234,0.92);
+      box-shadow: 0 24px 58px rgba(101,82,45,0.22);
+      overflow: hidden;
+    }
+
+    .matrix-body {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) 190px;
+      min-height: 0;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-rows: 26px repeat(5, minmax(0, 1fr));
+      gap: 7px;
+      padding: 16px;
+      min-height: 0;
+    }
+
+    .week, .dates {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 7px;
+    }
+
+    .week span {
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .m-day {
+      min-height: 72px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,248,0.58);
+      padding: 8px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 6px;
+    }
+
+    .m-day.today {
+      border-color: rgba(133,104,54,0.74);
+      box-shadow: inset 0 0 0 1px rgba(133,104,54,0.5);
+      background: #fff8e8;
+    }
+
+    .m-day b {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .m-day small {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 10px;
+    }
+
+    .marks {
+      display: grid;
+      align-content: end;
+      gap: 4px;
+    }
+
+    .mark {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(133,104,54,0.26);
+    }
+
+    .mark.alert { background: rgba(184,95,73,0.26); width: 70%; }
+    .mark.future { background: rgba(61,121,113,0.22); width: 82%; }
+
+    .matrix-side {
+      border-left: 1px solid var(--line);
+      padding: 16px;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .side-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,253,244,0.68);
+      padding: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .side-card b {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .ledger {
+      --ink: #f2f4ec;
+      --muted: rgba(242,244,236,0.62);
+      --line: rgba(242,244,236,0.14);
+      --head: #202724;
+      --foot: #17201f;
+      --panel: rgba(255,255,255,0.06);
+      --wallpaper:
+        linear-gradient(90deg, rgba(242,244,236,0.06) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(242,244,236,0.05) 1px, transparent 1px),
+        linear-gradient(145deg, #111818, #1e2927);
+      color: var(--ink);
+    }
+
+    .ledger-shell {
+      position: absolute;
+      inset: 34px;
+      display: grid;
+      grid-template-rows: 58px minmax(0,1fr);
+      border: 1px solid rgba(242,244,236,0.16);
+      border-radius: 8px;
+      background: rgba(20,28,27,0.94);
+      box-shadow: 0 26px 70px rgba(0,0,0,0.34);
+      overflow: hidden;
+    }
+
+    .ledger-body {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .ledger-left {
+      border-right: 1px solid var(--line);
+      padding: 18px;
+      display: grid;
+      align-content: start;
+      gap: 14px;
+    }
+
+    .ledger-left .big {
+      font-size: 56px;
+      line-height: 0.95;
+      font-weight: 760;
+    }
+
+    .ledger-stat {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .ledger-main {
+      display: grid;
+      grid-template-rows: 62px minmax(0,1fr);
+      min-width: 0;
+    }
+
+    .ledger-add {
+      display: grid;
+      grid-template-columns: 1fr 86px;
+      gap: 12px;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ledger-add input {
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+      color: var(--ink);
+      padding: 0 12px;
+    }
+
+    .ledger-add button {
+      height: 36px;
+      border: 0;
+      border-radius: 8px;
+      background: #9bd5bd;
+      color: #0e1716;
+      font-weight: 760;
+    }
+
+    .timeline {
+      display: grid;
+      align-content: start;
+      gap: 12px;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .bucket {
+      display: grid;
+      grid-template-columns: 74px minmax(0,1fr);
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.045);
+      padding: 12px;
+    }
+
+    .bucket-date {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .bucket-date b {
+      display: block;
+      color: var(--ink);
+      font-size: 18px;
+      margin-bottom: 3px;
+    }
+
+    .bucket-events {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ledger-event {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .ledger-event b { color: var(--ink); }
+
+    .status {
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: rgba(155,213,189,0.12);
+      color: #9bd5bd;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="intro">
+      <div>
+        <h1>日历清单 · 未来事件能力三方向</h1>
+        <p>修正重点：桌面清单不能只看今天。三个方向都把“未来事件”设为一等能力，覆盖未来几天、下周、假期调休、个人日期、稍后提醒和 ICS 导出。</p>
+      </div>
+      <aside>评审标准：用户能不能在不打开复杂日历的情况下，看清未来 3-30 天要发生什么，并能快速把一个未来事件写进去。</aside>
+    </section>
+
+    <section class="directions">
+      <article class="direction horizon">
+        <header class="head">
+          <h2>A · 未来地平线 Future Horizon</h2>
+          <p>从桌面常驻出发：默认展示未来 10 天横向时间带。今天只是起点，未来事件、提醒和假期都在同一条视线上。</p>
+          <div class="chips"><span class="chip">未来 10 天</span><span class="chip">快速添加未来事件</span><span class="chip">低侵入</span><span class="chip">桌面常驻</span></div>
+        </header>
+        <div class="canvas">
+          <div class="horizon-shell">
+            <div class="topbar"><b>未来地平线</b><span>智能透明 · 鼠标穿透开启 · 下一个提醒 17:15</span></div>
+            <div class="horizon-body">
+              <aside class="date-stack">
+                <div class="big">08</div>
+                <p>周五 · 今天<br />3 件今日事项<br />未来 10 天 7 个事件</p>
+                <div class="quick-add"><input value="周三 15:00 项目评审" /><button>加</button></div>
+              </aside>
+              <section class="horizon-days">
+                <div class="h-day today"><b>08</b><small>今天</small><div class="events"><div class="event">17:30 设计评审</div><div class="event work">导出异常提示</div></div></div>
+                <div class="h-day"><b>09</b><small>周六</small><div class="events"><div class="event personal">买母亲节礼物</div></div></div>
+                <div class="h-day"><b>10</b><small>母亲节</small><div class="events"><div class="event personal">家庭聚餐</div></div></div>
+                <div class="h-day"><b>11</b><small>周一</small><div class="events"><div class="event">周会准备</div></div></div>
+                <div class="h-day"><b>12</b><small>周二</small><div class="events"></div></div>
+                <div class="h-day"><b>13</b><small>周三</small><div class="events"><div class="event work">15:00 项目评审</div></div></div>
+                <div class="h-day"><b>14</b><small>周四</small><div class="events"><div class="event">备份策略验收</div></div></div>
+                <div class="h-day"><b>15</b><small>周五</small><div class="events"></div></div>
+                <div class="h-day"><b>16</b><small>周六</small><div class="events"><div class="event personal">朋友生日</div></div></div>
+                <div class="h-day"><b>17</b><small>周日</small><div class="events"></div></div>
+              </section>
+            </div>
+            <div class="horizon-bottom">
+              <div class="summary"><b>未来输入</b>自然语言写入未来日期，解析后归到对应日期。</div>
+              <div class="summary"><b>温柔提醒</b>未来事件默认静默提醒，会议模式不弹大窗。</div>
+              <div class="summary"><b>压力控制</b>只突出近期，远期事件保持弱显示。</div>
+            </div>
+          </div>
+        </div>
+        <footer class="foot">
+          <div class="mini"><strong>小尺寸</strong><div><span>今天 3</span><span>未来 10 天 7</span><span>下个：母亲节</span></div></div>
+          <p><b>设计判断</b>最适合桌面常驻：用户一眼看未来几天，不需要完整月份。风险是月度规划弱，需要补一个月历展开层。</p>
+        </footer>
+      </article>
+
+      <article class="direction matrix">
+        <header class="head">
+          <h2>B · 月度规划矩阵 Month Matrix</h2>
+          <p>把未来事件做成标准月视图的一等信息。适合用户关心整月安排、调休、节假日、个人日期和工作天数。</p>
+          <div class="chips"><span class="chip">完整月视图</span><span class="chip">节假日/调休</span><span class="chip">个人日期</span><span class="chip">未来密度</span></div>
+        </header>
+        <div class="canvas">
+          <div class="matrix-shell">
+            <div class="topbar"><b>2026 年 5 月</b><span>本月 18 个事件 · 本周工作 5 天 · 距周末 1 天</span></div>
+            <div class="matrix-body">
+              <section class="month-grid">
+                <div class="week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+                <div class="dates">
+                  <div class="m-day"><b>4<small>十八</small></b><div class="marks"></div></div>
+                  <div class="m-day"><b>5<small>立夏</small></b><div class="marks"><span class="mark alert"></span></div></div>
+                  <div class="m-day"><b>6<small>二十</small></b><div class="marks"></div></div>
+                  <div class="m-day"><b>7<small>廿一</small></b><div class="marks"><span class="mark"></span></div></div>
+                  <div class="m-day today"><b>8<small>廿二</small></b><div class="marks"><span class="mark future"></span><span class="mark alert"></span></div></div>
+                  <div class="m-day"><b>9<small>廿三</small></b><div class="marks"><span class="mark"></span></div></div>
+                  <div class="m-day"><b>10<small>母亲节</small></b><div class="marks"><span class="mark alert"></span></div></div>
+                  <div class="m-day"><b>11<small>廿五</small></b><div class="marks"><span class="mark"></span></div></div>
+                  <div class="m-day"><b>12<small>廿六</small></b><div class="marks"></div></div>
+                  <div class="m-day"><b>13<small>廿七</small></b><div class="marks"><span class="mark future"></span></div></div>
+                  <div class="m-day"><b>14<small>廿八</small></b><div class="marks"><span class="mark"></span></div></div>
+                  <div class="m-day"><b>15<small>廿九</small></b><div class="marks"></div></div>
+                  <div class="m-day"><b>16<small>朋友生日</small></b><div class="marks"><span class="mark alert"></span></div></div>
+                  <div class="m-day"><b>17<small>初一</small></b><div class="marks"></div></div>
+                  <div class="m-day"><b>18<small>初二</small></b><div class="marks"></div></div>
+                  <div class="m-day"><b>19<small>初三</small></b><div class="marks"><span class="mark"></span></div></div>
+                  <div class="m-day"><b>20<small>小满</small></b><div class="marks"><span class="mark alert"></span></div></div>
+                  <div class="m-day"><b>21<small>初五</small></b><div class="marks"></div></div>
+                  <div class="m-day"><b>22<small>初六</small></b><div class="marks"></div></div>
+                  <div class="m-day"><b>23<small>初七</small></b><div class="marks"><span class="mark future"></span></div></div>
+                  <div class="m-day"><b>24<small>初八</small></b><div class="marks"></div></div>
+                </div>
+              </section>
+              <aside class="matrix-side">
+                <div class="side-card"><b>未来事件</b>13 日项目评审<br />16 日朋友生日<br />20 日小满提醒</div>
+                <div class="side-card"><b>实用日历</b>本周工作 5 天，距离周末 1 天。调休日会标“班”。</div>
+                <div class="side-card"><b>快速新建</b>右键日期或快捷键添加未来任务，不进入复杂表单。</div>
+                <div class="side-card"><b>导出</b>选中未来事件可导出 ICS，放进手机日历。</div>
+              </aside>
+            </div>
+          </div>
+        </div>
+        <footer class="foot">
+          <div class="mini"><strong>月摘要</strong><div><span>本月 18 事件</span><span>未来 3 重点</span><span>下个假期倒计时</span></div></div>
+          <p><b>设计判断</b>未来规划最完整，最像“真正的日历清单”。风险是信息密度高，桌面小窗下需要自动折叠为摘要。</p>
+        </footer>
+      </article>
+
+      <article class="direction ledger">
+        <header class="head">
+          <h2>C · 未来账本 Future Ledger</h2>
+          <p>不强调月历，而强调“未来事件队列”。像本地可信账本一样，把今天、稍后、本周、下周和本月分桶管理。</p>
+          <div class="chips"><span class="chip">未来队列</span><span class="chip">稍后提醒</span><span class="chip">本周/下周</span><span class="chip">数据可信</span></div>
+        </header>
+        <div class="canvas">
+          <div class="ledger-shell">
+            <div class="topbar"><b>未来账本</b><span>空闲 48MB · 自动备份 · 未来事件可导出</span></div>
+            <div class="ledger-body">
+              <aside class="ledger-left">
+                <div class="big">08<br />周五</div>
+                <div class="ledger-stat"><span>今日</span><b>3</b></div>
+                <div class="ledger-stat"><span>本周未来</span><b>6</b></div>
+                <div class="ledger-stat"><span>下周</span><b>4</b></div>
+                <div class="ledger-stat"><span>可导出</span><b>ICS</b></div>
+              </aside>
+              <section class="ledger-main">
+                <div class="ledger-add"><input value="下周一 10:00 和产品开会 / 提前 15 分钟提醒" /><button>写入</button></div>
+                <div class="timeline">
+                  <div class="bucket"><div class="bucket-date"><b>今天</b>5 月 8</div><div class="bucket-events"><div class="ledger-event"><span><b>17:30 设计评审</b><br />提前 15 分钟静默提醒</span><span class="status">提醒</span></div><div class="ledger-event"><span><b>补齐导出异常提示</b><br />今天可做</span><span class="status">聚焦</span></div></div></div>
+                  <div class="bucket"><div class="bucket-date"><b>周末</b>5 月 10</div><div class="bucket-events"><div class="ledger-event"><span><b>母亲节家庭聚餐</b><br />个人日期，提前一天提醒</span><span class="status">个人</span></div></div></div>
+                  <div class="bucket"><div class="bucket-date"><b>下周</b>5 月 13</div><div class="bucket-events"><div class="ledger-event"><span><b>15:00 项目评审</b><br />工作事件，可导出 ICS</span><span class="status">工作</span></div><div class="ledger-event"><span><b>备份策略验收</b><br />关联数据安全里程碑</span><span class="status">本地</span></div></div></div>
+                  <div class="bucket"><div class="bucket-date"><b>本月</b>5 月 20</div><div class="bucket-events"><div class="ledger-event"><span><b>小满节气提醒</b><br />可选节气提醒，默认低干扰</span><span class="status">节气</span></div></div></div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <footer class="foot">
+          <div class="mini"><strong>未来队列</strong><div><span>今日 3</span><span>本周未来 6</span><span>下周 4</span></div></div>
+          <p><b>设计判断</b>最适合把任务和未来事件统一管理，心理压力比月历小。风险是空间感弱，用户需要一个快速跳转到月视图的入口。</p>
+        </footer>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,1497 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日历清单 - V10 高保真原型</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235a8377'/%3E%3Cpath d='M9 10h14M10 15h3M15 15h3M20 15h2M10 20h3M15 20h3M20 20h2' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    /*
+      V10 design thesis:
+      Quiet productivity panel. Calendar canvas is the primary editor;
+      the right rail only summarizes and supports the selected day.
+    */
+    :root {
+      --page: #e2e8e5;
+      --page-2: #cdd8d3;
+      --window: rgba(253, 252, 247, 0.94);
+      --window-solid: #fdfcf7;
+      --panel: rgba(255, 255, 251, 0.78);
+      --panel-soft: rgba(248, 249, 243, 0.76);
+      --paper: #fffdf6;
+      --ink: #202827;
+      --muted: #69736f;
+      --faint: #98a19c;
+      --line: rgba(43, 54, 51, 0.12);
+      --line-strong: rgba(43, 54, 51, 0.22);
+      --accent: #5c8a7c;
+      --accent-deep: #3b6f63;
+      --accent-soft: rgba(92, 138, 124, 0.13);
+      --amber: #b57448;
+      --gold: #d9b86f;
+      --red: #bd6159;
+      --shadow: 0 32px 92px rgba(63, 78, 73, 0.22);
+      --radius: 8px;
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--page);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.24) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255,255,255,0.22) 1px, transparent 1px),
+        linear-gradient(150deg, var(--page), var(--page-2));
+      background-size: 28px 28px, 28px 28px, auto;
+    }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .desktop {
+      width: min(1120px, 100%);
+      height: min(840px, calc(100vh - 48px));
+      min-height: 720px;
+      display: grid;
+      grid-template-rows: 56px minmax(0, 1fr) 42px;
+      border: 1px solid rgba(255,255,255,0.72);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.34), transparent 180px),
+        var(--window);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(28px) saturate(1.05);
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 56px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 252, 0.52);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 680;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(90, 131, 119, 0.18);
+      border-radius: 7px;
+      color: var(--accent-deep);
+      background: var(--accent-soft);
+    }
+
+    .date-center {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 9px;
+      justify-self: center;
+      white-space: nowrap;
+    }
+
+    .date-center strong {
+      font-size: 15px;
+      font-weight: 680;
+    }
+
+    .date-center span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .window-tools {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.46);
+    }
+
+    .tool-btn:hover {
+      color: var(--accent-deep);
+      border-color: rgba(90, 131, 119, 0.34);
+    }
+
+    .tool-btn.is-on,
+    .small-btn.is-on,
+    .editor-tool.is-on {
+      color: var(--accent-deep);
+      border-color: rgba(92, 138, 124, 0.45);
+      background: rgba(92, 138, 124, 0.12);
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(600px, 1.18fr) minmax(320px, 0.82fr);
+      gap: 18px;
+      padding: 18px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .calendar-area {
+      position: relative;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 18px;
+      min-width: 0;
+      min-height: 0;
+      border-right: 1px solid var(--line);
+      padding-right: 18px;
+    }
+
+    .calendar-area::before {
+      content: "";
+      position: absolute;
+      inset: 86px 18px 0 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(43,54,51,0.035) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(43,54,51,0.028) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, transparent, black 90px, black);
+      opacity: 0.5;
+    }
+
+    .month-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      gap: 18px;
+    }
+
+    .daily-quote {
+      display: grid;
+      gap: 8px;
+      max-width: 560px;
+    }
+
+    .quote-label {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .quote-text {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.16;
+      font-weight: 680;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .quote-meta {
+      color: var(--faint);
+      font-size: 12px;
+    }
+
+    .caption {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    h1 {
+      max-width: 540px;
+      font-size: 34px;
+      line-height: 1.08;
+      font-weight: 720;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      font-size: 16px;
+      line-height: 1.25;
+      font-weight: 680;
+    }
+
+    h3 {
+      font-size: 13px;
+      line-height: 1.25;
+      font-weight: 680;
+    }
+
+    .month-actions {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .small-btn {
+      height: 32px;
+      min-width: 32px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.44);
+    }
+
+    .small-btn.text {
+      padding: 0 10px;
+      color: var(--accent-deep);
+    }
+
+    .today-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      min-height: 70px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      background: var(--panel);
+    }
+
+    .metric .label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 7px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.05;
+      font-weight: 720;
+    }
+
+    .metric em {
+      display: block;
+      margin-top: 5px;
+      color: var(--faint);
+      font-size: 11px;
+      font-style: normal;
+    }
+
+    .calendar-shell {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .week-row,
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .week-row {
+      padding: 0 4px;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .day {
+      position: relative;
+      min-height: 70px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      display: grid;
+      align-content: space-between;
+      background: rgba(255,255,252,0.5);
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .day:hover {
+      transform: translateY(-1px);
+      border-color: rgba(90, 131, 119, 0.42);
+    }
+
+    .day.muted {
+      opacity: 0.42;
+    }
+
+    .day.today {
+      border-color: rgba(90, 131, 119, 0.72);
+      background:
+        linear-gradient(180deg, rgba(90,131,119,0.14), rgba(255,255,252,0.46));
+      box-shadow: inset 0 0 0 1px rgba(90,131,119,0.12);
+    }
+
+    .day.active {
+      border-color: rgba(90, 131, 119, 0.9);
+    }
+
+    .day.flash {
+      animation: flashDay 520ms ease;
+    }
+
+    .day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .solar {
+      font-size: 15px;
+      line-height: 1;
+      font-weight: 720;
+    }
+
+    .lunar {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 10px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .day-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      min-height: 14px;
+    }
+
+    .holiday {
+      color: var(--red);
+      font-size: 10px;
+    }
+
+    .event-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .day-tasks {
+      display: grid;
+      gap: 2px;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.25;
+    }
+
+    .day-task {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .day-task.done {
+      color: var(--faint);
+      text-decoration: line-through;
+    }
+
+    .day-more {
+      color: var(--accent-deep);
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .day-editor {
+      position: absolute;
+      right: 34px;
+      top: 286px;
+      z-index: 20;
+      width: 318px;
+      border: 1px solid rgba(90, 131, 119, 0.26);
+      border-radius: 8px;
+      background: rgba(255, 255, 252, 0.94);
+      box-shadow: 0 20px 60px rgba(58, 74, 71, 0.22);
+      backdrop-filter: blur(20px) saturate(1.08);
+      overflow: hidden;
+    }
+
+    .day-editor.is-hidden {
+      display: none;
+    }
+
+    .editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 13px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .editor-date {
+      display: grid;
+      gap: 2px;
+    }
+
+    .editor-date strong {
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    .editor-date span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .editor-body {
+      padding: 12px 13px 10px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .editor-add {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 7px;
+    }
+
+    .editor-add input {
+      min-width: 0;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0 10px;
+      background: rgba(255,255,255,0.52);
+      outline: 0;
+    }
+
+    .editor-add input:focus {
+      border-color: rgba(90, 131, 119, 0.5);
+    }
+
+    .editor-add button {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 7px;
+      color: white;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+
+    .editor-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .editor-task {
+      display: grid;
+      grid-template-columns: 20px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      min-height: 30px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .editor-task-number {
+      color: var(--accent-deep);
+      font-weight: 700;
+    }
+
+    .editor-task.done .editor-task-title {
+      color: var(--faint);
+      text-decoration: line-through;
+    }
+
+    .editor-empty {
+      min-height: 72px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed rgba(92, 138, 124, 0.22);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: center;
+      background: rgba(255,255,255,0.28);
+    }
+
+    .editor-check {
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(90, 131, 119, 0.45);
+      border-radius: 5px;
+      color: transparent;
+      background: transparent;
+    }
+
+    .editor-task.done .editor-check {
+      color: white;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .editor-tools {
+      display: flex;
+      gap: 5px;
+      padding-top: 4px;
+    }
+
+    .editor-tool {
+      height: 28px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 8px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.24);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    .editor-tool:hover {
+      color: var(--accent-deep);
+      border-color: rgba(90, 131, 119, 0.34);
+      background: rgba(90, 131, 119, 0.08);
+    }
+
+    .editor-option-panel {
+      display: none;
+      gap: 7px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,252,0.78);
+    }
+
+    .editor-option-panel.is-open {
+      display: grid;
+    }
+
+    .option-title {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .option-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .option-chip {
+      height: 26px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 9px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.42);
+      font-size: 11px;
+    }
+
+    .option-chip:hover {
+      color: var(--accent-deep);
+      border-color: rgba(92, 138, 124, 0.38);
+    }
+
+    .task-insights {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 7px;
+      padding: 10px 13px 12px;
+      border-top: 1px solid var(--line);
+      background: rgba(247, 250, 246, 0.58);
+    }
+
+    .insight {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .insight span {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .insight strong {
+      font-size: 13px;
+      line-height: 1.1;
+    }
+
+    .side-area {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 14px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .focus-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.34), transparent 120px),
+        var(--panel);
+    }
+
+    .focus-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 26px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.36);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .focus-head > .pill {
+      margin-top: -1px;
+    }
+
+    .date-context {
+      display: grid;
+      border: 1px solid rgba(43, 54, 51, 0.1);
+      border-radius: 8px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      background:
+        linear-gradient(135deg, rgba(92, 138, 124, 0.11), transparent 62%),
+        rgba(255,255,255,0.38);
+    }
+
+    .date-context strong {
+      display: block;
+      font-size: 22px;
+      line-height: 1.05;
+      margin-bottom: 7px;
+    }
+
+    .date-context span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .summary-brief {
+      display: grid;
+      gap: 8px;
+    }
+
+    .brief-row {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 8px;
+      align-items: start;
+      min-height: 30px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .brief-row span:first-child {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--accent-deep);
+      background: rgba(255,255,255,0.42);
+    }
+
+    .brief-row strong {
+      color: var(--ink);
+      font-weight: 660;
+    }
+
+    .agenda {
+      display: grid;
+      gap: 10px;
+    }
+
+    .agenda-item {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 10px;
+      align-items: start;
+      min-height: 44px;
+    }
+
+    .agenda-time {
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 720;
+      padding-top: 2px;
+    }
+
+    .agenda-title {
+      font-size: 13px;
+      line-height: 1.35;
+      font-weight: 620;
+    }
+
+    .agenda-sub {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .note-card {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 190px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background:
+        linear-gradient(to bottom, transparent 43px, rgba(39,54,52,0.075) 44px),
+        var(--panel-soft);
+      background-size: 100% 44px, auto;
+    }
+
+    .note-card textarea {
+      width: 100%;
+      min-height: 112px;
+      resize: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      line-height: 22px;
+      padding: 9px 0 0;
+    }
+
+    .note-foot {
+      color: var(--faint);
+      font-size: 11px;
+      padding-top: 10px;
+    }
+
+    .bottom-strip {
+      height: 42px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 0 18px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      background: rgba(255, 255, 252, 0.44);
+    }
+
+    .opacity {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .opacity-value {
+      min-width: 32px;
+      color: var(--accent-deep);
+      font-weight: 650;
+      text-align: right;
+    }
+
+    .feedback-toast {
+      position: absolute;
+      right: 22px;
+      bottom: 54px;
+      z-index: 40;
+      max-width: 260px;
+      border: 1px solid rgba(92, 138, 124, 0.24);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--ink);
+      background: rgba(255, 255, 252, 0.94);
+      box-shadow: 0 14px 38px rgba(58, 74, 71, 0.16);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .feedback-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes flashDay {
+      0% { box-shadow: 0 0 0 0 rgba(92, 138, 124, 0.22); }
+      100% { box-shadow: 0 0 0 8px rgba(92, 138, 124, 0); }
+    }
+
+    input[type="range"] {
+      width: 134px;
+      accent-color: var(--accent);
+    }
+
+    @media (max-width: 980px) {
+      body { padding: 14px; }
+      .desktop {
+        height: auto;
+        min-height: 0;
+        display: block;
+      }
+      .topbar {
+        grid-template-columns: 1fr auto;
+        height: auto;
+        padding: 12px;
+      }
+      .date-center {
+        display: none;
+      }
+      .content {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+      .calendar-area {
+        min-height: 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        padding-right: 0;
+        padding-bottom: 18px;
+      }
+      .today-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .side-area {
+        overflow: visible;
+      }
+    }
+
+    @media (max-width: 560px) {
+      h1 { font-size: 28px; }
+      .quote-text { font-size: 25px; }
+      .content { padding: 12px; gap: 12px; }
+      .month-header {
+        grid-template-columns: 1fr;
+      }
+      .month-actions {
+        justify-self: start;
+      }
+      .week-row,
+      .calendar-grid {
+        gap: 5px;
+      }
+      .day {
+        min-height: 52px;
+        padding: 6px;
+      }
+      .day-tasks {
+        display: none;
+      }
+      .day-editor {
+        position: static;
+        width: auto;
+        margin-top: 10px;
+        box-shadow: none;
+      }
+      .lunar,
+      .holiday {
+        display: none;
+      }
+      .today-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+      .metric {
+        min-height: 64px;
+      }
+      .bottom-strip {
+        height: auto;
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="desktop" aria-label="日历清单桌面原型">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" data-lucide="calendar-days"></span>
+        <span>日历清单</span>
+      </div>
+      <div class="date-center">
+        <strong>2026 年 5 月 6 日</strong>
+        <span>周三 · 农历三月二十 · 立夏</span>
+      </div>
+      <nav class="window-tools" aria-label="窗口工具">
+        <button class="tool-btn" id="pinButton" title="置顶"><span data-lucide="pin"></span></button>
+        <button class="tool-btn" id="noticeButton" title="提醒"><span data-lucide="bell"></span></button>
+        <button class="tool-btn" id="settingsButton" title="设置"><span data-lucide="settings-2"></span></button>
+      </nav>
+    </header>
+
+    <section class="content">
+      <section class="calendar-area">
+        <div class="month-header">
+          <div class="daily-quote">
+            <span class="quote-label">每日一语 · 2026.05.06</span>
+            <h1 class="quote-text">把今天放在眼前，把杂念留在远处。</h1>
+            <span class="quote-meta">适合常驻桌面的轻提醒，不抢走注意力。</span>
+          </div>
+          <div class="month-actions">
+            <button class="small-btn" id="prevMonthButton" title="上个月"><span data-lucide="chevron-left"></span></button>
+            <button class="small-btn text" id="todayButton">今天</button>
+            <button class="small-btn" id="nextMonthButton" title="下个月"><span data-lucide="chevron-right"></span></button>
+          </div>
+        </div>
+
+        <div class="today-strip">
+          <article class="metric">
+            <span class="label">待办</span>
+            <strong id="metricTaskTotal">3 项</strong>
+            <em id="metricTaskDone">1 项已完成</em>
+          </article>
+          <article class="metric">
+            <span class="label">提醒</span>
+            <strong id="metricNextReminder">15:30</strong>
+            <em id="metricReminderHint">提前 10 分钟</em>
+          </article>
+          <article class="metric">
+            <span class="label">农历</span>
+            <strong id="metricLunar">二十</strong>
+            <em id="metricLunarHint">所选日期</em>
+          </article>
+          <article class="metric">
+            <span class="label">便签</span>
+            <strong>3 行</strong>
+            <em>自动保存</em>
+          </article>
+        </div>
+
+        <div class="calendar-shell">
+          <div class="week-row" aria-hidden="true">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+
+        <section class="day-editor" id="dayEditor" aria-label="当天清单编辑器">
+          <div class="editor-head">
+            <div class="editor-date">
+              <strong id="editorDateTitle">2026 年 5 月 6 日</strong>
+              <span id="editorDateSub">周三 · 农历三月二十</span>
+            </div>
+            <button class="small-btn" id="editorCloseButton" title="收起清单"><span data-lucide="x"></span></button>
+          </div>
+          <div class="editor-body">
+            <form class="editor-add" id="editorTaskForm">
+              <input id="editorTaskInput" type="text" placeholder="给这一天添加待办">
+              <button type="submit" title="添加"><span data-lucide="plus"></span></button>
+            </form>
+            <div class="editor-list" id="editorTaskList"></div>
+            <div class="editor-tools" aria-label="待办功能">
+              <button class="editor-tool" id="reminderTool" type="button" title="添加提醒"><span data-lucide="bell"></span><span>提醒</span></button>
+              <button class="editor-tool" id="repeatTool" type="button" title="设置重复"><span data-lucide="repeat-2"></span><span>重复</span></button>
+            </div>
+            <div class="editor-option-panel" id="editorOptionPanel" aria-live="polite"></div>
+          </div>
+          <div class="task-insights">
+            <div class="insight">
+              <span>完成率</span>
+              <strong id="insightDone">25%</strong>
+            </div>
+            <div class="insight">
+              <span>预计专注</span>
+              <strong>50m</strong>
+            </div>
+            <div class="insight">
+              <span>连续记录</span>
+              <strong>6 天</strong>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <aside class="side-area">
+        <section class="focus-card">
+          <div class="focus-head">
+            <div>
+              <p class="caption" id="sideDateCaption">Today · 5 月 6 日</p>
+              <h2 id="sideTaskTitle">选中日期</h2>
+            </div>
+            <span class="pill">日历中编辑</span>
+          </div>
+          <div class="date-context">
+            <strong id="contextDateTitle">5 月 6 日</strong>
+            <span id="contextDateMeta">周三 · 农历二十</span>
+          </div>
+          <div class="summary-brief">
+            <div class="brief-row">
+              <span data-lucide="mouse-pointer-2"></span>
+              <p>点击左侧日期格打开清单浮层，在原地写入、勾选和设置提醒。</p>
+            </div>
+            <div class="brief-row">
+              <span data-lucide="clock-3"></span>
+              <p id="summaryNext">下一次提醒：15:30 产品原型评审。</p>
+            </div>
+            <div class="brief-row">
+              <span data-lucide="list-checks"></span>
+              <p id="summaryFocus">今天还有 2 项未完成。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="focus-card">
+          <div class="focus-head">
+            <div>
+              <p class="caption">Schedule</p>
+              <h2>提醒时间线</h2>
+            </div>
+            <span class="pill" id="agendaCount">1 个提醒</span>
+          </div>
+          <div class="agenda" id="agendaList">
+            <article class="agenda-item">
+              <span class="agenda-time">10:30</span>
+              <div>
+                <p class="agenda-title">确认默认设计方向</p>
+                <p class="agenda-sub">V3 只保留一个真实产品窗口</p>
+              </div>
+            </article>
+            <article class="agenda-item">
+              <span class="agenda-time">15:30</span>
+              <div>
+                <p class="agenda-title">产品原型评审</p>
+                <p class="agenda-sub">Windows 通知 · 提前 10 分钟</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="note-card">
+          <div class="focus-head">
+            <div>
+              <p class="caption">Memo</p>
+              <h2>今日便签</h2>
+            </div>
+            <span class="pill" id="noteStatus">自动保存</span>
+          </div>
+          <textarea spellcheck="false">随手记今天的临时信息：
+1. 原型反馈要收敛到交互细节。
+2. 右侧只看摘要，不重复编辑清单。
+3. 不在界面里暴露技术实现。</textarea>
+          <p class="note-foot" id="noteFoot">刚刚保存</p>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="bottom-strip">
+      <span>默认风格：柔和、清晰、安静常驻。</span>
+      <label class="opacity">
+        透明度
+        <input id="opacityRange" type="range" min="86" max="100" value="94">
+        <span class="opacity-value" id="opacityValue">94%</span>
+      </label>
+    </footer>
+    <div class="feedback-toast" id="feedbackToast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    const days = [
+      { n: 27, lunar: "十一", muted: true },
+      { n: 28, lunar: "十二", muted: true },
+      { n: 29, lunar: "十三", muted: true },
+      { n: 30, lunar: "十四", muted: true },
+      { n: 1, lunar: "劳动节", holiday: "休", event: true },
+      { n: 2, lunar: "十六", holiday: "休" },
+      { n: 3, lunar: "十七", holiday: "休" },
+      { n: 4, lunar: "青年节", holiday: "休" },
+      { n: 5, lunar: "立夏", holiday: "休" },
+      { n: 6, lunar: "二十", today: true, active: true, event: true },
+      { n: 7, lunar: "廿一" },
+      { n: 8, lunar: "廿二", event: true },
+      { n: 9, lunar: "廿三" },
+      { n: 10, lunar: "母亲节", holiday: "节" },
+      { n: 11, lunar: "廿五" },
+      { n: 12, lunar: "廿六" },
+      { n: 13, lunar: "廿七" },
+      { n: 14, lunar: "廿八" },
+      { n: 15, lunar: "廿九", event: true },
+      { n: 16, lunar: "三十" },
+      { n: 17, lunar: "四月" },
+      { n: 18, lunar: "初二" },
+      { n: 19, lunar: "初三" },
+      { n: 20, lunar: "初四" },
+      { n: 21, lunar: "小满", holiday: "节气" },
+      { n: 22, lunar: "初六" },
+      { n: 23, lunar: "初七" },
+      { n: 24, lunar: "初八" },
+      { n: 25, lunar: "初九" },
+      { n: 26, lunar: "初十" },
+      { n: 27, lunar: "十一" },
+      { n: 28, lunar: "十二" },
+      { n: 29, lunar: "十三" },
+      { n: 30, lunar: "十四" },
+      { n: 31, lunar: "十五" }
+    ];
+
+    let selectedDay = 6;
+    let isEditorOpen = true;
+    const dailyTasks = {
+      1: [
+        { title: "假期安排确认", time: "09:30", done: false }
+      ],
+      6: [
+        { title: "评审 V3 高保真原型", time: "15:30", done: false },
+        { title: "确定 Tauri 原型设计系统", time: "17:00", done: false },
+        { title: "冻结 V0 功能边界", time: "完成", done: true }
+      ],
+      8: [
+        { title: "整理用户反馈收集边界", time: "14:00", done: false }
+      ],
+      15: [
+        { title: "补充提醒可靠性方案", time: "16:00", done: false }
+      ]
+    };
+
+    function getTasksForDay(dayNumber) {
+      if (!dailyTasks[dayNumber]) {
+        dailyTasks[dayNumber] = [];
+      }
+      return dailyTasks[dayNumber];
+    }
+
+    function getDayMeta(dayNumber) {
+      return days.find((day) => day.n === dayNumber && !day.muted) || days.find((day) => day.n === dayNumber);
+    }
+
+    function getTaskStats(dayNumber) {
+      const tasks = getTasksForDay(dayNumber);
+      const doneCount = tasks.filter((task) => task.done).length;
+      const openCount = tasks.length - doneCount;
+      const percent = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+      const reminders = tasks.filter((task) => /^\d{2}:\d{2}$/.test(task.time));
+      return { tasks, doneCount, openCount, percent, reminders };
+    }
+
+    function showToast(message) {
+      const toast = document.querySelector("#feedbackToast");
+      toast.textContent = message;
+      toast.classList.add("is-visible");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => {
+        toast.classList.remove("is-visible");
+      }, 1600);
+    }
+
+    function selectDay(dayNumber, shouldFlash = false) {
+      selectedDay = dayNumber;
+      isEditorOpen = true;
+      renderCalendar();
+      renderSidePanel();
+      renderDayEditor();
+      if (shouldFlash) {
+        const active = document.querySelector(".day.active");
+        active?.classList.add("flash");
+        setTimeout(() => active?.classList.remove("flash"), 540);
+      }
+    }
+
+    function getPrimaryTask() {
+      const tasks = getTasksForDay(selectedDay);
+      return tasks.find((task) => !task.done) || tasks[0];
+    }
+
+    function renderCalendar() {
+      const grid = document.querySelector("#calendarGrid");
+      grid.innerHTML = days.map((day) => `
+        <button class="day ${day.muted ? "muted" : ""} ${day.today ? "today" : ""} ${!day.muted && day.n === selectedDay ? "active" : ""}" type="button">
+          <span class="day-top">
+            <span class="solar">${day.n}</span>
+            <span class="lunar">${day.lunar}</span>
+          </span>
+          <span class="day-bottom">
+            ${day.holiday ? `<span class="holiday">${day.holiday}</span>` : "<span></span>"}
+            ${day.event ? `<span class="event-dot"></span>` : ""}
+          </span>
+          ${renderDayTaskPreview(day)}
+        </button>
+      `).join("");
+
+      grid.querySelectorAll(".day").forEach((button, index) => {
+        button.addEventListener("click", () => {
+          const day = days[index];
+          if (day.muted) return;
+          selectDay(day.n, true);
+        });
+      });
+    }
+
+    function renderDayTaskPreview(day) {
+      if (day.muted) return "";
+      const items = getTasksForDay(day.n);
+      if (!items.length) return "";
+      const preview = items.slice(0, 2).map((task, index) => `
+        <span class="day-task ${task.done ? "done" : ""}">${index + 1}. ${task.title}</span>
+      `).join("");
+      const more = items.length > 2 ? `<span class="day-more">+${items.length - 2}</span>` : "";
+      return `<span class="day-tasks">${preview}${more}</span>`;
+    }
+
+    function renderSidePanel() {
+      const stats = getTaskStats(selectedDay);
+      const dayMeta = getDayMeta(selectedDay);
+      const nextReminder = stats.reminders[0];
+      document.querySelector("#sideDateCaption").textContent = `2026 年 5 月 ${selectedDay} 日`;
+      document.querySelector("#sideTaskTitle").textContent = "选中日期";
+      document.querySelector("#contextDateTitle").textContent = `5 月 ${selectedDay} 日`;
+      document.querySelector("#contextDateMeta").textContent = `${selectedDay === 6 ? "周三" : "所选日期"} · 农历${dayMeta?.lunar || ""}`;
+      document.querySelector("#summaryNext").textContent = nextReminder
+        ? `下一次提醒：${nextReminder.time} ${nextReminder.title}。`
+        : "这一天还没有设置提醒。";
+      document.querySelector("#summaryFocus").textContent = stats.openCount
+        ? `还有 ${stats.openCount} 项未完成，点击日期浮层继续处理。`
+        : "这一天的清单已经完成。";
+      document.querySelector("#metricTaskTotal").textContent = `${stats.tasks.length} 项`;
+      document.querySelector("#metricTaskDone").textContent = `${stats.doneCount} 项已完成`;
+      document.querySelector("#metricNextReminder").textContent = nextReminder ? nextReminder.time : "无";
+      document.querySelector("#metricReminderHint").textContent = nextReminder ? "提前 10 分钟" : "暂无提醒";
+      document.querySelector("#metricLunar").textContent = dayMeta?.lunar || "--";
+      document.querySelector("#metricLunarHint").textContent = dayMeta?.holiday ? `标记：${dayMeta.holiday}` : "所选日期";
+      document.querySelector("#agendaCount").textContent = `${stats.reminders.length} 个提醒`;
+      document.querySelector("#agendaList").innerHTML = stats.reminders.length ? stats.reminders.map((task) => `
+        <article class="agenda-item">
+          <span class="agenda-time">${task.time}</span>
+          <div>
+            <p class="agenda-title">${task.title}</p>
+            <p class="agenda-sub">Windows 通知 · 提前 10 分钟</p>
+          </div>
+        </article>
+      `).join("") : `
+        <article class="agenda-item">
+          <span class="agenda-time">--</span>
+          <div>
+            <p class="agenda-title">暂无提醒</p>
+            <p class="agenda-sub">在日期浮层里为待办添加提醒。</p>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderDayEditor() {
+      const dayMeta = getDayMeta(selectedDay);
+      const { tasks, percent } = getTaskStats(selectedDay);
+      document.querySelector("#dayEditor").classList.toggle("is-hidden", !isEditorOpen);
+      if (!isEditorOpen) return;
+      document.querySelector("#editorDateTitle").textContent = `2026 年 5 月 ${selectedDay} 日`;
+      document.querySelector("#editorDateSub").textContent = `${selectedDay === 6 ? "周三" : "点击日历编辑"} · 农历${dayMeta?.lunar || ""}`;
+      document.querySelector("#editorTaskList").innerHTML = tasks.length ? tasks.map((task, index) => `
+        <article class="editor-task ${task.done ? "done" : ""}">
+          <span class="editor-task-number">${index + 1}.</span>
+          <span class="editor-task-title">${task.title}${task.repeat ? ` · ${task.repeat}` : ""}</span>
+          <button class="editor-check" type="button" data-editor-index="${index}">✓</button>
+        </article>
+      `).join("") : `
+        <div class="editor-empty">这一天还没有安排<br>直接在上方输入一件事</div>
+      `;
+
+      document.querySelector("#insightDone").textContent = `${percent}%`;
+
+      document.querySelectorAll("[data-editor-index]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const tasks = getTasksForDay(selectedDay);
+          tasks[Number(button.dataset.editorIndex)].done = !tasks[Number(button.dataset.editorIndex)].done;
+          renderSidePanel();
+          renderDayEditor();
+          renderCalendar();
+        });
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons({ attrs: { width: 17, height: 17, strokeWidth: 2 } });
+      }
+    }
+
+    document.querySelector("#editorTaskForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.querySelector("#editorTaskInput");
+      const title = input.value.trim();
+      if (!title) return;
+      getTasksForDay(selectedDay).unshift({ title, time: "无提醒", done: false });
+      input.value = "";
+      isEditorOpen = true;
+      renderSidePanel();
+      renderDayEditor();
+      renderCalendar();
+      input.focus();
+      showToast("已添加到当天清单");
+    });
+
+    document.querySelector("#editorCloseButton").addEventListener("click", () => {
+      isEditorOpen = false;
+      renderDayEditor();
+      showToast("清单已收起，点击日期可重新打开");
+    });
+
+    document.querySelector("#opacityRange").addEventListener("input", (event) => {
+      const value = Number(event.target.value);
+      document.querySelector(".desktop").style.opacity = String(value / 100);
+      document.querySelector("#opacityValue").textContent = `${value}%`;
+    });
+
+    document.querySelector("#todayButton").addEventListener("click", () => {
+      selectDay(6, true);
+      showToast("已回到今天");
+    });
+
+    document.querySelector("#prevMonthButton").addEventListener("click", () => {
+      showToast("上个月视图会在工程版接入");
+    });
+
+    document.querySelector("#nextMonthButton").addEventListener("click", () => {
+      showToast("下个月视图会在工程版接入");
+    });
+
+    document.querySelector("#pinButton").addEventListener("click", (event) => {
+      event.currentTarget.classList.toggle("is-on");
+      showToast(event.currentTarget.classList.contains("is-on") ? "窗口已设为置顶" : "已取消置顶");
+    });
+
+    document.querySelector("#noticeButton").addEventListener("click", () => {
+      showToast("今天有 2 个提醒，会通过系统通知弹出");
+    });
+
+    document.querySelector("#settingsButton").addEventListener("click", () => {
+      showToast("设置面板：透明度、开机自启、主题会放在这里");
+    });
+
+    function openEditorOptions(type) {
+      const task = getPrimaryTask();
+      const panel = document.querySelector("#editorOptionPanel");
+      document.querySelector("#reminderTool").classList.toggle("is-on", type === "reminder");
+      document.querySelector("#repeatTool").classList.toggle("is-on", type === "repeat");
+      if (!task) {
+        panel.classList.remove("is-open");
+        showToast("先添加一条待办，再设置提醒或重复");
+        document.querySelector("#editorTaskInput").focus();
+        return;
+      }
+
+      if (type === "reminder") {
+        panel.innerHTML = `
+          <span class="option-title">给“${task.title}”设置提醒</span>
+          <div class="option-row">
+            <button class="option-chip" data-reminder="无提醒">无提醒</button>
+            <button class="option-chip" data-reminder="10 分钟后">10 分钟后</button>
+            <button class="option-chip" data-reminder="15:30">今天 15:30</button>
+            <button class="option-chip" data-reminder="17:00">今天 17:00</button>
+          </div>
+        `;
+      } else {
+        panel.innerHTML = `
+          <span class="option-title">设置重复规则</span>
+          <div class="option-row">
+            <button class="option-chip" data-repeat="">不重复</button>
+            <button class="option-chip" data-repeat="每天">每天</button>
+            <button class="option-chip" data-repeat="工作日">工作日</button>
+            <button class="option-chip" data-repeat="每周">每周</button>
+          </div>
+        `;
+      }
+      panel.classList.add("is-open");
+    }
+
+    document.querySelector("#reminderTool").addEventListener("click", () => openEditorOptions("reminder"));
+    document.querySelector("#repeatTool").addEventListener("click", () => openEditorOptions("repeat"));
+
+    document.querySelector("#editorOptionPanel").addEventListener("click", (event) => {
+      const chip = event.target.closest(".option-chip");
+      if (!chip) return;
+      const task = getPrimaryTask();
+      if (!task) return;
+      if (chip.dataset.reminder !== undefined) {
+        task.time = chip.dataset.reminder;
+        showToast(task.time === "无提醒" ? "已移除提醒" : `已设置提醒：${task.time}`);
+      }
+      if (chip.dataset.repeat !== undefined) {
+        task.repeat = chip.dataset.repeat;
+        showToast(task.repeat ? `已设置重复：${task.repeat}` : "已取消重复");
+      }
+      document.querySelector("#editorOptionPanel").classList.remove("is-open");
+      document.querySelector("#reminderTool").classList.remove("is-on");
+      document.querySelector("#repeatTool").classList.remove("is-on");
+      renderSidePanel();
+      renderDayEditor();
+      renderCalendar();
+    });
+
+    let noteSaveTimer;
+    document.querySelector(".note-card textarea").addEventListener("input", () => {
+      document.querySelector("#noteStatus").textContent = "保存中";
+      document.querySelector("#noteFoot").textContent = "正在保存...";
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = setTimeout(() => {
+        document.querySelector("#noteStatus").textContent = "自动保存";
+        document.querySelector("#noteFoot").textContent = "刚刚保存";
+      }, 380);
+    });
+
+    renderCalendar();
+    renderSidePanel();
+    renderDayEditor();
+
+    if (window.lucide) {
+      window.lucide.createIcons({ attrs: { width: 17, height: 17, strokeWidth: 2 } });
+    }
+  </script>
+</body>
+</html>

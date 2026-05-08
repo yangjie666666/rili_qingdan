@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>桌面日历清单 - 风格探索 V2</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f7772'/%3E%3Cpath d='M9 10h14M10 15h3M15 15h3M20 15h2M10 20h3M15 20h3M20 20h2' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    /*
+      V2 direction:
+      - Product should feel like a desktop time object, not a SaaS dashboard.
+      - Two variants are intentionally shown for selection: Glass Desk and Paper Desk.
+      - All content is prototype data. Production logic will later bind to SQLite.
+    */
+    :root {
+      --ink: #172024;
+      --muted: #6f7b80;
+      --line: rgba(24, 36, 42, 0.13);
+      --line-strong: rgba(24, 36, 42, 0.22);
+      --teal: #2f7772;
+      --teal-soft: rgba(47, 119, 114, 0.13);
+      --red: #b75a4e;
+      --gold: #a06f35;
+      --desk: #dde4e8;
+      --paper: #fffaf0;
+      --paper-ink: #2b2821;
+      --paper-muted: #766f62;
+      --paper-line: rgba(91, 74, 48, 0.17);
+      --paper-accent: #8b6544;
+      --radius: 8px;
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--desk);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.65), rgba(213,222,226,0.72) 38%, rgba(193,204,210,0.88)),
+        var(--desk);
+    }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; }
+
+    .design-board {
+      width: min(1360px, 100%);
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .board-top {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 0 4px;
+    }
+
+    .board-kicker {
+      margin: 0 0 6px;
+      color: #536067;
+      font-size: 12px;
+    }
+
+    .board-title {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+      font-weight: 680;
+    }
+
+    .board-note {
+      max-width: 470px;
+      margin: 0;
+      color: #607078;
+      font-size: 13px;
+      line-height: 1.55;
+      text-align: right;
+    }
+
+    .concept-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .concept-card {
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .concept-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      color: #526168;
+      font-size: 13px;
+      padding: 0 4px;
+    }
+
+    .concept-caption strong {
+      color: #202b30;
+      font-size: 14px;
+    }
+
+    .desktop-object {
+      min-height: 746px;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .glass {
+      border: 1px solid rgba(255,255,255,0.64);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.78), rgba(246,250,249,0.58)),
+        rgba(249,252,252,0.66);
+      box-shadow: 0 28px 90px rgba(60, 73, 80, 0.24);
+      backdrop-filter: blur(24px) saturate(1.08);
+    }
+
+    .paper {
+      color: var(--paper-ink);
+      border: 1px solid rgba(123, 102, 68, 0.24);
+      background:
+        linear-gradient(90deg, rgba(139,101,68,0.05) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255,252,244,0.97), rgba(250,244,231,0.98));
+      background-size: 34px 34px, auto;
+      box-shadow: 0 30px 84px rgba(99, 78, 48, 0.2);
+    }
+
+    .window-bar {
+      height: 44px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .paper .window-bar {
+      border-bottom-color: var(--paper-line);
+      background: rgba(255, 253, 247, 0.46);
+    }
+
+    .traffic {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .traffic span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #c8d0d3;
+    }
+
+    .traffic span:nth-child(1) { background: #d86f63; }
+    .traffic span:nth-child(2) { background: #d7b868; }
+    .traffic span:nth-child(3) { background: #72ad80; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 680;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border: 1px solid rgba(47, 119, 114, 0.16);
+    }
+
+    .paper .brand-icon {
+      color: var(--paper-accent);
+      background: rgba(139, 101, 68, 0.12);
+      border-color: rgba(139, 101, 68, 0.18);
+    }
+
+    .bar-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-button {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.42);
+    }
+
+    .paper .icon-button {
+      border-color: var(--paper-line);
+      background: rgba(255,255,255,0.34);
+      color: var(--paper-accent);
+    }
+
+    .glass-layout {
+      display: grid;
+      grid-template-columns: 86px 1fr;
+      min-height: 702px;
+    }
+
+    .glass-rail {
+      border-right: 1px solid var(--line);
+      padding: 16px 12px;
+      display: grid;
+      align-content: space-between;
+      background: rgba(255,255,255,0.24);
+    }
+
+    .rail-date {
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .rail-date strong {
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 720;
+    }
+
+    .rail-date span,
+    .rail-meta {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .rail-icons {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+
+    .rail-pill {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.36);
+      color: #647075;
+    }
+
+    .rail-pill.active {
+      color: white;
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
+    .glass-main {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 14px;
+      padding: 18px;
+    }
+
+    .hero-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .small-label {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .paper .small-label {
+      color: var(--paper-muted);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.12;
+      font-weight: 720;
+    }
+
+    h2 {
+      font-size: 16px;
+      line-height: 1.22;
+      font-weight: 680;
+    }
+
+    .weather-chip,
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      background: rgba(255,255,255,0.35);
+    }
+
+    .paper .status-chip,
+    .paper .weather-chip {
+      color: var(--paper-muted);
+      border-color: var(--paper-line);
+      background: rgba(255,255,255,0.32);
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .weekday {
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+      padding-bottom: 2px;
+    }
+
+    .paper .weekday {
+      color: var(--paper-muted);
+    }
+
+    .date-cell {
+      min-height: 58px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px;
+      display: grid;
+      align-content: space-between;
+      background: rgba(255,255,255,0.32);
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+
+    .date-cell:hover {
+      transform: translateY(-1px);
+      border-color: rgba(47, 119, 114, 0.45);
+    }
+
+    .date-cell.is-muted { opacity: 0.42; }
+
+    .date-cell.is-today {
+      background: rgba(47, 119, 114, 0.12);
+      border-color: rgba(47, 119, 114, 0.7);
+    }
+
+    .date-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .solar {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .lunar {
+      color: var(--muted);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .tag {
+      color: var(--red);
+      font-size: 10px;
+    }
+
+    .date-mark {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .glass-bottom {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 12px;
+    }
+
+    .module {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.33);
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .module-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .task-list {
+      display: grid;
+      gap: 7px;
+    }
+
+    .task {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 9px;
+      min-height: 34px;
+      padding: 6px 8px;
+      border: 1px solid rgba(24, 36, 42, 0.1);
+      border-radius: 7px;
+      background: rgba(255,255,255,0.34);
+    }
+
+    .paper .task {
+      border-color: rgba(91, 74, 48, 0.12);
+      background: rgba(255,255,255,0.28);
+    }
+
+    .check {
+      width: 17px;
+      height: 17px;
+      border: 1px solid rgba(47,119,114,0.5);
+      border-radius: 5px;
+      background: transparent;
+      color: transparent;
+      display: grid;
+      place-items: center;
+    }
+
+    .task.done .check {
+      color: white;
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
+    .paper .task.done .check {
+      background: var(--paper-accent);
+      border-color: var(--paper-accent);
+    }
+
+    .task-title {
+      min-width: 0;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .task.done .task-title {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .task-time {
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .note {
+      min-height: 116px;
+      resize: none;
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background:
+        linear-gradient(to bottom, transparent 27px, rgba(24,36,42,0.09) 28px);
+      background-size: 100% 28px;
+      line-height: 28px;
+      padding: 0;
+      color: inherit;
+    }
+
+    .paper-layout {
+      min-height: 702px;
+      padding: 18px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+    }
+
+    .paper-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: start;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--paper-line);
+    }
+
+    .paper-date h1 {
+      font-family: Georgia, "Times New Roman", "Microsoft YaHei", serif;
+      font-size: 30px;
+      font-weight: 700;
+    }
+
+    .paper-stamp {
+      min-width: 86px;
+      border: 1px solid rgba(139,101,68,0.28);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      color: var(--paper-accent);
+      background: rgba(255,255,255,0.3);
+    }
+
+    .paper-stamp strong {
+      display: block;
+      font-size: 30px;
+      line-height: 1;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .paper-body {
+      display: grid;
+      grid-template-columns: 1fr 224px;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .paper-calendar {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .paper .date-cell {
+      border-color: var(--paper-line);
+      background: rgba(255,255,255,0.24);
+    }
+
+    .paper .date-cell:hover {
+      border-color: rgba(139,101,68,0.5);
+    }
+
+    .paper .date-cell.is-today {
+      background: rgba(139,101,68,0.12);
+      border-color: rgba(139,101,68,0.58);
+    }
+
+    .paper .date-mark {
+      background: var(--paper-accent);
+    }
+
+    .paper-side {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .paper-note-block {
+      border: 1px solid var(--paper-line);
+      border-radius: 8px;
+      padding: 13px;
+      background: rgba(255,255,255,0.28);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.42);
+    }
+
+    .paper-task-line {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .paper-bottom {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      border-top: 1px solid var(--paper-line);
+      padding-top: 12px;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 8px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .time {
+      color: var(--paper-accent);
+      font-weight: 700;
+    }
+
+    .quick-add {
+      display: flex;
+      gap: 8px;
+    }
+
+    .quick-add input {
+      min-width: 0;
+      width: 180px;
+      height: 32px;
+      border: 1px solid var(--paper-line);
+      border-radius: 7px;
+      padding: 0 10px;
+      background: rgba(255,255,255,0.36);
+      outline: 0;
+    }
+
+    .add-button {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 7px;
+      color: white;
+      background: var(--paper-accent);
+      display: grid;
+      place-items: center;
+    }
+
+    .glass-add {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .glass-add input {
+      min-width: 0;
+      height: 32px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0 10px;
+      background: rgba(255,255,255,0.36);
+      outline: 0;
+    }
+
+    .glass-add .add-button {
+      background: var(--teal);
+    }
+
+    @media (max-width: 1180px) {
+      .concept-grid {
+        grid-template-columns: 1fr;
+      }
+      .desktop-object {
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 14px; }
+      .board-top {
+        display: grid;
+      }
+      .board-note {
+        text-align: left;
+      }
+      .glass-layout {
+        grid-template-columns: 1fr;
+      }
+      .glass-rail {
+        display: none;
+      }
+      .glass-bottom,
+      .paper-body,
+      .paper-bottom {
+        grid-template-columns: 1fr;
+      }
+      .date-cell {
+        min-height: 48px;
+        padding: 6px;
+      }
+      .lunar, .tag {
+        display: none;
+      }
+      .window-bar {
+        grid-template-columns: 1fr auto;
+        height: auto;
+        padding: 12px;
+      }
+      .traffic {
+        display: none;
+      }
+      .bar-actions {
+        justify-content: end;
+      }
+      h1 {
+        font-size: 25px;
+      }
+      .paper-date h1 {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="design-board">
+    <header class="board-top">
+      <div>
+        <p class="board-kicker">视觉方向探索 · V2</p>
+        <h1 class="board-title">把日历清单做成“桌面上的时间物件”</h1>
+      </div>
+      <p class="board-note">左侧偏系统级玻璃组件，右侧偏精致纸历。功能一致，先选择气质，再进入 Tauri 原型。</p>
+    </header>
+
+    <section class="concept-grid">
+      <article class="concept-card">
+        <div class="concept-caption">
+          <strong>A · 霜玻时间台</strong>
+          <span>更像 Windows 桌面组件，冷静、轻、系统感强</span>
+        </div>
+        <div class="desktop-object glass">
+          <header class="window-bar">
+            <div class="traffic"><span></span><span></span><span></span></div>
+            <div class="brand">
+              <span class="brand-icon" data-lucide="calendar-days"></span>
+              日历清单
+            </div>
+            <div class="bar-actions">
+              <button class="icon-button" title="置顶" data-lucide="pin"></button>
+              <button class="icon-button" title="透明度" data-lucide="sliders-horizontal"></button>
+            </div>
+          </header>
+
+          <div class="glass-layout">
+            <aside class="glass-rail">
+              <div class="rail-date">
+                <span>五月</span>
+                <strong>06</strong>
+                <span>周三</span>
+              </div>
+              <div class="rail-icons">
+                <span class="rail-pill active" data-lucide="calendar"></span>
+                <span class="rail-pill" data-lucide="check-square"></span>
+                <span class="rail-pill" data-lucide="sticky-note"></span>
+              </div>
+              <p class="rail-meta">离线</p>
+            </aside>
+
+            <div class="glass-main">
+              <section class="hero-row">
+                <div>
+                  <p class="small-label">2026 · 五月 · 立夏</p>
+                  <h1>今天的事，摊在桌面上</h1>
+                </div>
+                <span class="weather-chip" data-lucide="bell">15:30</span>
+              </section>
+
+              <section>
+                <div class="month-grid glass-calendar" data-calendar="glass"></div>
+              </section>
+
+              <section class="glass-bottom">
+                <div class="module">
+                  <div class="module-head">
+                    <h2>今日待办</h2>
+                    <span class="status-chip">3 项</span>
+                  </div>
+                  <form class="glass-add" data-add="glass">
+                    <input type="text" placeholder="快速写下一个任务">
+                    <button class="add-button" type="submit" data-lucide="plus"></button>
+                  </form>
+                  <div class="task-list" data-task-list="glass"></div>
+                </div>
+
+                <div class="module">
+                  <div class="module-head">
+                    <h2>便签</h2>
+                    <span class="status-chip">已保存</span>
+                  </div>
+                  <textarea class="note" spellcheck="false">原型评审：
+先选风格，再写工程。
+提醒可靠性优先。</textarea>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="concept-card">
+        <div class="concept-caption">
+          <strong>B · 纸历工作台</strong>
+          <span>更像高级手账和桌面纸张，温和、耐看、个人化</span>
+        </div>
+        <div class="desktop-object paper">
+          <header class="window-bar">
+            <div class="traffic"><span></span><span></span><span></span></div>
+            <div class="brand">
+              <span class="brand-icon" data-lucide="calendar-heart"></span>
+              日历清单
+            </div>
+            <div class="bar-actions">
+              <button class="icon-button" title="置顶" data-lucide="pin"></button>
+              <button class="icon-button" title="设置" data-lucide="settings-2"></button>
+            </div>
+          </header>
+
+          <div class="paper-layout">
+            <section class="paper-top">
+              <div class="paper-date">
+                <p class="small-label">Wednesday · Lunar 三月二十</p>
+                <h1>五月第一个工作节奏</h1>
+              </div>
+              <div class="paper-stamp">
+                <span>今日</span>
+                <strong>06</strong>
+              </div>
+            </section>
+
+            <section class="paper-body">
+              <div class="paper-calendar">
+                <div class="month-grid paper-calendar-grid" data-calendar="paper"></div>
+              </div>
+              <aside class="paper-side">
+                <div class="paper-note-block">
+                  <div class="module-head">
+                    <h2>桌面便签</h2>
+                    <span class="status-chip">本地</span>
+                  </div>
+                  <textarea class="note" spellcheck="false">只保留每天会看的信息：
+日历、待办、便签、提醒。</textarea>
+                </div>
+                <div class="paper-note-block">
+                  <div class="module-head">
+                    <h2>今日清单</h2>
+                    <span class="status-chip">3 项</span>
+                  </div>
+                  <form class="quick-add" data-add="paper">
+                    <input type="text" placeholder="新增待办">
+                    <button class="add-button" type="submit" data-lucide="plus"></button>
+                  </form>
+                  <div class="paper-task-line" data-task-list="paper"></div>
+                </div>
+              </aside>
+            </section>
+
+            <section class="paper-bottom">
+              <div class="timeline">
+                <div class="timeline-item">
+                  <span class="time">10:30</span>
+                  <span>确认 V0 边界和默认风格</span>
+                </div>
+                <div class="timeline-item">
+                  <span class="time">15:30</span>
+                  <span>产品原型评审 · 提前 10 分钟提醒</span>
+                </div>
+              </div>
+              <span class="status-chip" data-lucide="cloud-off">离线可用</span>
+            </section>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    const week = ["一", "二", "三", "四", "五", "六", "日"];
+    const days = [
+      { n: 27, l: "十一", muted: true }, { n: 28, l: "十二", muted: true }, { n: 29, l: "十三", muted: true },
+      { n: 30, l: "十四", muted: true }, { n: 1, l: "劳动节", tag: "休", mark: true }, { n: 2, l: "十六", tag: "休" }, { n: 3, l: "十七", tag: "休" },
+      { n: 4, l: "青年节", tag: "休" }, { n: 5, l: "立夏", tag: "休" }, { n: 6, l: "二十", today: true, mark: true }, { n: 7, l: "廿一" },
+      { n: 8, l: "廿二", mark: true }, { n: 9, l: "廿三" }, { n: 10, l: "母亲节", tag: "节" },
+      { n: 11, l: "廿五" }, { n: 12, l: "廿六" }, { n: 13, l: "廿七" }, { n: 14, l: "廿八" },
+      { n: 15, l: "廿九", mark: true }, { n: 16, l: "三十" }, { n: 17, l: "四月" },
+      { n: 18, l: "初二" }, { n: 19, l: "初三" }, { n: 20, l: "初四" }, { n: 21, l: "小满", tag: "节气" },
+      { n: 22, l: "初六" }, { n: 23, l: "初七" }, { n: 24, l: "初八" },
+      { n: 25, l: "初九" }, { n: 26, l: "初十" }, { n: 27, l: "十一" }, { n: 28, l: "十二" },
+      { n: 29, l: "十三" }, { n: 30, l: "十四" }, { n: 31, l: "十五" }
+    ];
+
+    const taskState = {
+      glass: [
+        { title: "评审高保真原型第二版", time: "15:30", done: false },
+        { title: "整理用户反馈里的收费边界", time: "17:00", done: false },
+        { title: "确认 Tauri 技术路线", time: "已完成", done: true }
+      ],
+      paper: [
+        { title: "选定默认设计方向", time: "今天", done: false },
+        { title: "只保留 V0 核心能力", time: "今天", done: false },
+        { title: "账号和同步后置", time: "完成", done: true }
+      ]
+    };
+
+    function renderCalendar(target) {
+      const root = document.querySelector(`[data-calendar="${target}"]`);
+      const weekdays = week.map((label) => `<span class="weekday">${label}</span>`).join("");
+      const cells = days.map((day) => `
+        <button class="date-cell ${day.muted ? "is-muted" : ""} ${day.today ? "is-today" : ""}" type="button">
+          <span class="date-top">
+            <span class="solar">${day.n}</span>
+            <span class="lunar">${day.l}</span>
+          </span>
+          <span>${day.tag ? `<span class="tag">${day.tag}</span>` : ""}${day.mark ? `<span class="date-mark"></span>` : ""}</span>
+        </button>
+      `).join("");
+      root.innerHTML = weekdays + cells;
+    }
+
+    function renderTasks(target) {
+      const root = document.querySelector(`[data-task-list="${target}"]`);
+      root.innerHTML = taskState[target].map((task, index) => `
+        <article class="task ${task.done ? "done" : ""}">
+          <button class="check" type="button" data-target="${target}" data-index="${index}">✓</button>
+          <span class="task-title">${task.title}</span>
+          <span class="task-time">${task.time}</span>
+        </article>
+      `).join("");
+      root.querySelectorAll(".check").forEach((button) => {
+        button.addEventListener("click", () => {
+          const list = taskState[button.dataset.target];
+          list[Number(button.dataset.index)].done = !list[Number(button.dataset.index)].done;
+          renderTasks(button.dataset.target);
+        });
+      });
+    }
+
+    document.querySelectorAll("[data-add]").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const target = form.dataset.add;
+        const input = form.querySelector("input");
+        const title = input.value.trim();
+        if (!title) return;
+        taskState[target].unshift({ title, time: "无提醒", done: false });
+        input.value = "";
+        renderTasks(target);
+      });
+    });
+
+    ["glass", "paper"].forEach((target) => {
+      renderCalendar(target);
+      renderTasks(target);
+    });
+
+    if (window.lucide) {
+      window.lucide.createIcons({ attrs: { width: 18, height: 18, strokeWidth: 2 } });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日历清单 · 设计风格方向</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap");
+
+    :root {
+      font-family: "IBM Plex Sans", "Microsoft YaHei", sans-serif;
+      color: #18211f;
+      background: #d6e7ee;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 16%, rgba(255,255,255,0.7), transparent 26%),
+        linear-gradient(135deg, #d7ebf3 0%, #eff4ef 45%, #b9d7e1 100%);
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .page {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+
+    .intro span {
+      color: rgba(24,33,31,0.62);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    .intro h1 {
+      margin: 8px 0 0;
+      font-size: clamp(30px, 4vw, 58px);
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .intro p {
+      max-width: 560px;
+      margin: 0;
+      color: rgba(24,33,31,0.68);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .directions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(360px, 1fr));
+      gap: 20px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .direction {
+      min-height: 760px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(26, 34, 35, 0.18);
+    }
+
+    .direction-head {
+      display: grid;
+      gap: 8px;
+      padding: 22px 24px;
+    }
+
+    .direction-head h2 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.05;
+    }
+
+    .direction-head p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .font-note {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .font-note em {
+      display: grid;
+      gap: 4px;
+      border-radius: 12px;
+      padding: 10px;
+      font-style: normal;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .font-note strong {
+      font-size: 13px;
+      line-height: 1.1;
+    }
+
+    .calendar-window {
+      margin: 0 18px 18px;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 54px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+    }
+
+    .date-center {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tools {
+      justify-self: end;
+      display: inline-flex;
+      gap: 7px;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+    }
+
+    .content {
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+    }
+
+    .quote {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .quote-copy span {
+      font-size: 12px;
+    }
+
+    .quote-copy h3 {
+      margin: 6px 0 4px;
+      font-size: 25px;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+    }
+
+    .quote-copy p {
+      margin: 0;
+      font-size: 12px;
+    }
+
+    .month-nav {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .month-nav button {
+      height: 32px;
+      min-width: 34px;
+      border: 0;
+      border-radius: 9px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      min-height: 70px;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .metric span {
+      display: block;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 21px;
+      line-height: 1;
+    }
+
+    .metric em {
+      display: block;
+      margin-top: 8px;
+      font-style: normal;
+      font-size: 11px;
+    }
+
+    .week, .grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 7px;
+    }
+
+    .week {
+      padding: 0 4px;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .day {
+      min-height: 58px;
+      border: 0;
+      border-radius: 11px;
+      padding: 7px;
+      display: grid;
+      align-content: space-between;
+      text-align: left;
+    }
+
+    .day-top,
+    .day-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      align-items: baseline;
+    }
+
+    .solar {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .lunar, .holiday {
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .tag {
+      width: fit-content;
+      max-width: 100%;
+      border-radius: 999px;
+      padding: 3px 6px;
+      font-size: 10px;
+    }
+
+    .editor {
+      width: 280px;
+      justify-self: end;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .editor-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .editor-head strong {
+      display: block;
+      font-size: 16px;
+    }
+
+    .editor-head span {
+      font-size: 11px;
+    }
+
+    .editor-body {
+      display: grid;
+      gap: 10px;
+      padding: 12px 14px 14px;
+    }
+
+    .add {
+      display: grid;
+      grid-template-columns: 1fr 34px;
+      gap: 8px;
+    }
+
+    .add input {
+      min-width: 0;
+      height: 34px;
+      border: 0;
+      border-radius: 10px;
+      padding: 0 11px;
+    }
+
+    .add button {
+      border: 0;
+      border-radius: 10px;
+      color: white;
+      font-size: 21px;
+    }
+
+    .task {
+      display: grid;
+      grid-template-columns: 18px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+    }
+
+    .task small {
+      display: block;
+      margin-top: 3px;
+      font-size: 10px;
+    }
+
+    .check {
+      width: 22px;
+      height: 22px;
+      border-radius: 8px;
+    }
+
+    .memo {
+      border-radius: 12px;
+      padding: 11px;
+      min-height: 70px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .direction-foot {
+      display: grid;
+      gap: 8px;
+      padding: 18px 24px 22px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .direction-foot strong {
+      font-size: 13px;
+    }
+
+    .glass {
+      background: rgba(241, 249, 249, 0.44);
+      backdrop-filter: blur(22px) saturate(1.08);
+      border: 1px solid rgba(255,255,255,0.55);
+    }
+
+    .glass .direction-head,
+    .glass .direction-foot {
+      background: rgba(255,255,255,0.34);
+      color: #17211f;
+    }
+
+    .glass .font-note em,
+    .glass .calendar-window,
+    .glass .metric,
+    .glass .day,
+    .glass .editor,
+    .glass .memo {
+      border: 1px solid rgba(38, 62, 58, 0.12);
+      background: rgba(255,255,255,0.36);
+      backdrop-filter: blur(18px) saturate(1.05);
+    }
+
+    .glass .topbar {
+      border-bottom: 1px solid rgba(38, 62, 58, 0.12);
+      background: rgba(255,255,255,0.3);
+    }
+
+    .glass .brand-mark,
+    .glass .icon-btn,
+    .glass .month-nav button {
+      color: #356d61;
+      background: rgba(91, 138, 126, 0.12);
+    }
+
+    .glass .quote-copy h3 {
+      font-family: "IBM Plex Sans", "Microsoft YaHei", sans-serif;
+      font-weight: 700;
+    }
+
+    .glass .quote-copy span,
+    .glass .quote-copy p,
+    .glass .metric span,
+    .glass .metric em,
+    .glass .week,
+    .glass .lunar,
+    .glass .editor-head span,
+    .glass .task small,
+    .glass .direction-head p,
+    .glass .direction-foot {
+      color: rgba(23,33,31,0.62);
+    }
+
+    .glass .day.active {
+      outline: 2px solid rgba(53,109,97,0.48);
+      background: rgba(94, 142, 130, 0.16);
+    }
+
+    .glass .tag {
+      color: #356d61;
+      background: rgba(91, 138, 126, 0.14);
+    }
+
+    .glass .add input {
+      color: #17211f;
+      background: rgba(255,255,255,0.52);
+    }
+
+    .glass .add button {
+      background: #5c8a7c;
+    }
+
+    .glass .check {
+      border: 1px solid rgba(53,109,97,0.36);
+    }
+
+    .paper {
+      font-family: "Noto Serif SC", "Microsoft YaHei", serif;
+      color: #2d281f;
+      background:
+        linear-gradient(90deg, rgba(86,70,48,0.05) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(86,70,48,0.035) 1px, transparent 1px),
+        #f2eadc;
+      background-size: 24px 24px;
+      border: 1px solid rgba(96,78,56,0.18);
+    }
+
+    .paper .direction-head,
+    .paper .direction-foot {
+      background: rgba(255, 249, 237, 0.72);
+    }
+
+    .paper .direction-head h2,
+    .paper .quote-copy h3 {
+      font-family: "ZCOOL XiaoWei", "Noto Serif SC", serif;
+      letter-spacing: 0;
+    }
+
+    .paper .font-note em,
+    .paper .calendar-window,
+    .paper .metric,
+    .paper .day,
+    .paper .editor,
+    .paper .memo {
+      border: 1px solid rgba(94, 74, 47, 0.15);
+      background: rgba(255, 251, 241, 0.74);
+      box-shadow: 0 10px 30px rgba(91, 72, 48, 0.08);
+    }
+
+    .paper .topbar {
+      border-bottom: 1px solid rgba(94, 74, 47, 0.14);
+      background: rgba(252, 245, 232, 0.66);
+    }
+
+    .paper .brand-mark,
+    .paper .icon-btn,
+    .paper .month-nav button {
+      color: #766042;
+      background: rgba(124, 101, 68, 0.12);
+    }
+
+    .paper .quote-copy span,
+    .paper .quote-copy p,
+    .paper .metric span,
+    .paper .metric em,
+    .paper .week,
+    .paper .lunar,
+    .paper .editor-head span,
+    .paper .task small,
+    .paper .direction-head p,
+    .paper .direction-foot {
+      color: rgba(45,40,31,0.62);
+    }
+
+    .paper .day.active {
+      outline: 2px solid rgba(118, 96, 66, 0.48);
+      background: rgba(132, 111, 78, 0.12);
+    }
+
+    .paper .tag {
+      color: #766042;
+      background: rgba(124, 101, 68, 0.12);
+    }
+
+    .paper .holiday {
+      color: #b76354;
+    }
+
+    .paper .add input {
+      color: #2d281f;
+      background: rgba(255, 252, 244, 0.8);
+    }
+
+    .paper .add button {
+      background: #806e4e;
+    }
+
+    .paper .check {
+      border: 1px solid rgba(118,96,66,0.34);
+    }
+
+    .instrument {
+      font-family: "IBM Plex Sans", "Microsoft YaHei", sans-serif;
+      color: #edf5f1;
+      background:
+        linear-gradient(90deg, rgba(160, 215, 194, 0.06) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(160, 215, 194, 0.05) 1px, transparent 1px),
+        #151b1d;
+      background-size: 18px 18px;
+      border: 1px solid rgba(188, 230, 214, 0.14);
+    }
+
+    .instrument .direction-head,
+    .instrument .direction-foot {
+      background: rgba(20, 25, 27, 0.82);
+    }
+
+    .instrument .direction-head h2,
+    .instrument .quote-copy h3 {
+      font-family: "IBM Plex Mono", "Microsoft YaHei", monospace;
+      letter-spacing: -0.03em;
+    }
+
+    .instrument .font-note em,
+    .instrument .calendar-window,
+    .instrument .metric,
+    .instrument .day,
+    .instrument .editor,
+    .instrument .memo {
+      border: 1px solid rgba(188, 230, 214, 0.13);
+      background: rgba(31, 39, 41, 0.76);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .instrument .topbar {
+      border-bottom: 1px solid rgba(188, 230, 214, 0.13);
+      background: rgba(21, 27, 29, 0.78);
+    }
+
+    .instrument .brand-mark,
+    .instrument .icon-btn,
+    .instrument .month-nav button {
+      color: #aad7c7;
+      background: rgba(123, 173, 153, 0.15);
+    }
+
+    .instrument .quote-copy span,
+    .instrument .quote-copy p,
+    .instrument .metric span,
+    .instrument .metric em,
+    .instrument .week,
+    .instrument .lunar,
+    .instrument .editor-head span,
+    .instrument .task small,
+    .instrument .direction-head p,
+    .instrument .direction-foot {
+      color: rgba(237,245,241,0.58);
+    }
+
+    .instrument .metric strong {
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .instrument .day.active {
+      outline: 2px solid rgba(170,215,199,0.5);
+      background: rgba(123, 173, 153, 0.16);
+    }
+
+    .instrument .tag {
+      color: #aad7c7;
+      background: rgba(123, 173, 153, 0.16);
+    }
+
+    .instrument .holiday {
+      color: #dc8278;
+    }
+
+    .instrument .add input {
+      color: #edf5f1;
+      background: rgba(45, 55, 57, 0.82);
+    }
+
+    .instrument .add button {
+      background: #6eaa93;
+    }
+
+    .instrument .check {
+      border: 1px solid rgba(170,215,199,0.34);
+    }
+
+    @media (max-width: 980px) {
+      .page { padding: 20px; }
+      .intro { grid-template-columns: 1fr; }
+      .directions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="intro">
+      <div>
+        <span>Design style exploration · not color skinning</span>
+        <h1>日历清单的风格，应该先决定气质。</h1>
+      </div>
+      <p>下面不是三套配色，而是三种产品方向：字体、空间、控件、材质、信息密度和桌面融合方式都不同。选定风格后，主题系统才有意义。</p>
+    </section>
+
+    <section class="directions">
+      <article class="direction glass">
+        <header class="direction-head">
+          <h2>系统级桌面玻璃</h2>
+          <p>像 Windows 桌面自带的信息层。克制、透明、清晰，重点是“不像额外打开了一个 App”。</p>
+          <div class="font-note">
+            <em><strong>Display</strong>IBM Plex Sans 700<br />理性、清晰、现代</em>
+            <em><strong>Body</strong>Microsoft YaHei / UI Sans<br />高可读，偏系统感</em>
+          </div>
+        </header>
+        <Demo />
+        <footer class="direction-foot">
+          <strong>记忆点</strong>
+          <span>透明材质 + 系统控件感 + 轻信息层。适合作为 V0 默认方向。</span>
+        </footer>
+      </article>
+
+      <article class="direction paper">
+        <header class="direction-head">
+          <h2>东方纸感日程</h2>
+          <p>像一张安静贴在桌面的日程纸。更有温度，适合把农历、节气、便签做成差异化。</p>
+          <div class="font-note">
+            <em><strong>Display</strong>ZCOOL XiaoWei<br />有中文气质，不手账化</em>
+            <em><strong>Body</strong>Noto Serif SC<br />温和、适合日历语境</em>
+          </div>
+        </header>
+        <Demo />
+        <footer class="direction-foot">
+          <strong>记忆点</strong>
+          <span>纸张网格 + 中文字体气质 + 节气日历感。风险是偏手账，需要克制。</span>
+        </footer>
+      </article>
+
+      <article class="direction instrument">
+        <header class="direction-head">
+          <h2>专业仪表信息层</h2>
+          <p>像工作台上的轻量控制面板。更紧凑、更理性，适合重度办公和效率用户。</p>
+          <div class="font-note">
+            <em><strong>Display</strong>IBM Plex Mono<br />任务、时间、状态更硬朗</em>
+            <em><strong>Body</strong>IBM Plex Sans<br />控制面板式扫描体验</em>
+          </div>
+        </header>
+        <Demo />
+        <footer class="direction-foot">
+          <strong>记忆点</strong>
+          <span>高扫描性 + 状态仪表 + 紧凑布局。风险是过于 dashboard，不够桌面自然。</span>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <template id="demo-template">
+    <section class="calendar-window">
+      <div class="topbar">
+        <div class="brand"><span class="brand-mark">日</span><span>日历清单</span></div>
+        <div class="date-center">2026 年 5 月 8 日</div>
+        <div class="tools"><button class="icon-btn">○</button><button class="icon-btn">⌖</button><button class="icon-btn">≡</button></div>
+      </div>
+      <div class="content">
+        <div class="quote">
+          <div class="quote-copy">
+            <span>每日一语 · 2026 年 5 月</span>
+            <h3>把今天放在眼前，把杂念留在远处。</h3>
+            <p>适合常驻桌面的轻提醒，不抢走注意力。</p>
+          </div>
+          <div class="month-nav"><button>‹</button><button>今天</button><button>›</button></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><span>待办</span><strong>3 项</strong><em>1 项已完成</em></div>
+          <div class="metric"><span>提醒</span><strong>15:30</strong><em>提前 10 分钟</em></div>
+          <div class="metric"><span>农历</span><strong>廿二</strong><em>所选日期</em></div>
+        </div>
+        <div class="week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="grid">
+          <button class="day"><span class="day-top"><span class="solar">27</span><span class="lunar">初七</span></span></button>
+          <button class="day"><span class="day-top"><span class="solar">28</span><span class="lunar">初八</span></span></button>
+          <button class="day"><span class="day-top"><span class="solar">29</span><span class="lunar">初九</span></span></button>
+          <button class="day"><span class="day-top"><span class="solar">30</span><span class="lunar">初十</span></span></button>
+          <button class="day"><span class="day-top"><span class="solar">1</span><span class="lunar">劳动节</span></span><span class="holiday">休</span></button>
+          <button class="day"><span class="day-top"><span class="solar">2</span><span class="lunar">十六</span></span><span class="holiday">休</span></button>
+          <button class="day"><span class="day-top"><span class="solar">3</span><span class="lunar">十七</span></span><span class="holiday">休</span></button>
+          <button class="day"><span class="day-top"><span class="solar">4</span><span class="lunar">青年节</span></span><span class="holiday">休</span></button>
+          <button class="day"><span class="day-top"><span class="solar">5</span><span class="lunar">立夏</span></span><span class="holiday">休</span></button>
+          <button class="day active"><span class="day-top"><span class="solar">6</span><span class="lunar">二十</span></span><span class="tag">2 待办</span></button>
+          <button class="day"><span class="day-top"><span class="solar">7</span><span class="lunar">廿一</span></span></button>
+          <button class="day"><span class="day-top"><span class="solar">8</span><span class="lunar">廿二</span></span><span class="tag">1 提醒</span></button>
+          <button class="day"><span class="day-top"><span class="solar">9</span><span class="lunar">廿三</span></span></button>
+          <button class="day"><span class="day-top"><span class="solar">10</span><span class="lunar">母亲节</span></span><span class="holiday">节</span></button>
+        </div>
+        <div class="editor">
+          <div class="editor-head"><div><strong>2026 年 5 月 8 日</strong><span>周五 · 农历廿二</span></div><span>×</span></div>
+          <div class="editor-body">
+            <div class="add"><input placeholder="给这一天添加待办" /><button>+</button></div>
+            <div class="task"><b>1.</b><span>评审设计风格方向<small>今天 15:30</small></span><span class="check"></span></div>
+            <div class="task"><b>2.</b><span>确认 M5 桌面融合<small>无提醒</small></span><span class="check"></span></div>
+            <div class="memo">当日便签：记录这一天的临时信息，自动保存，不打断当前工作。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <script>
+    const template = document.querySelector("#demo-template");
+    document.querySelectorAll("Demo").forEach((node) => {
+      node.replaceWith(template.content.cloneNode(true));
+    });
+  </script>
+</body>
+</html>

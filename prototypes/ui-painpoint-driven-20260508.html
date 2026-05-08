@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日历清单 · 痛点驱动三方向</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      color: #172023;
+      background: #dfe7e9;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 22%, rgba(255,255,255,0.8), transparent 24%),
+        radial-gradient(circle at 80% 18%, rgba(156,183,190,0.42), transparent 26%),
+        linear-gradient(135deg, #eef4f4 0%, #d5e0e2 48%, #bccdd2 100%);
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .page {
+      width: min(1860px, 100%);
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 28px;
+      margin-bottom: 22px;
+    }
+
+    .intro h1 {
+      margin: 0 0 8px;
+      font-size: 36px;
+      line-height: 1.06;
+      letter-spacing: 0;
+    }
+
+    .intro p {
+      margin: 0;
+      max-width: 820px;
+      color: rgba(23,32,35,0.64);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .intro aside {
+      max-width: 520px;
+      color: rgba(23,32,35,0.58);
+      font-size: 12px;
+      line-height: 1.65;
+      text-align: right;
+    }
+
+    .directions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(570px, 1fr));
+      gap: 20px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .direction {
+      min-width: 570px;
+      display: grid;
+      grid-template-rows: auto 690px auto;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 26px 76px rgba(34, 47, 52, 0.18);
+    }
+
+    .head {
+      display: grid;
+      gap: 10px;
+      min-height: 168px;
+      padding: 22px 24px;
+      background: var(--head);
+      color: var(--ink);
+    }
+
+    .head h2 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.14;
+      letter-spacing: 0;
+    }
+
+    .head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      padding: 5px 9px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .canvas {
+      position: relative;
+      overflow: hidden;
+      background: var(--wallpaper);
+    }
+
+    .foot {
+      display: grid;
+      grid-template-columns: 156px minmax(0, 1fr);
+      gap: 18px;
+      min-height: 160px;
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--foot);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .foot b {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .mini {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .mini strong {
+      display: block;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .mini div {
+      display: grid;
+      gap: 6px;
+      padding: 12px;
+      font-size: 11px;
+    }
+
+    .ambient {
+      --ink: #142022;
+      --muted: rgba(20,32,34,0.62);
+      --line: rgba(20,32,34,0.13);
+      --head: rgba(247,250,250,0.9);
+      --foot: rgba(241,247,247,0.86);
+      --panel: rgba(255,255,255,0.58);
+      --wallpaper:
+        linear-gradient(90deg, rgba(255,255,255,0.18) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255,255,255,0.14) 1px, transparent 1px),
+        radial-gradient(circle at 18% 22%, #eef6f2, transparent 24%),
+        radial-gradient(circle at 78% 70%, #9bb5bb, transparent 30%),
+        linear-gradient(135deg, #bed0d4, #d9e5e7);
+    }
+
+    .ambient-layer {
+      position: absolute;
+      inset: 30px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .ambient-date {
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+      border: 1px solid rgba(255,255,255,0.58);
+      border-radius: 8px;
+      background: rgba(245,250,250,0.46);
+      backdrop-filter: blur(18px);
+      box-shadow: inset 0 0 0 1px rgba(20,32,34,0.06);
+    }
+
+    .ambient-date .big {
+      font-size: 92px;
+      line-height: 0.85;
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    .ambient-date span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .ambient-switches {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toggle {
+      width: 34px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(60,121,112,0.82);
+      padding: 2px;
+    }
+
+    .toggle::after {
+      content: "";
+      display: block;
+      width: 14px;
+      height: 14px;
+      margin-left: 14px;
+      border-radius: 50%;
+      background: white;
+    }
+
+    .ambient-main {
+      display: grid;
+      gap: 14px;
+      max-width: 320px;
+      justify-self: end;
+    }
+
+    .mask-card {
+      border: 1px solid rgba(255,255,255,0.62);
+      border-radius: 8px;
+      background: rgba(250,253,253,0.52);
+      backdrop-filter: blur(20px) saturate(1.05);
+      box-shadow: 0 18px 50px rgba(45,61,66,0.14);
+      overflow: hidden;
+    }
+
+    .mask-card h3 {
+      margin: 0;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .quick {
+      display: grid;
+      grid-template-columns: 1fr 34px;
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .quick input {
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(255,255,255,0.62);
+      padding: 0 11px;
+      color: var(--muted);
+    }
+
+    .quick button,
+    .tray-add button {
+      border: 0;
+      border-radius: 7px;
+      background: #3d7971;
+      color: white;
+      font-weight: 700;
+    }
+
+    .task-list {
+      display: grid;
+      padding: 0 12px 12px;
+    }
+
+    .task {
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      gap: 9px;
+      align-items: start;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border: 1px solid rgba(61,121,113,0.62);
+      border-radius: 50%;
+      margin-top: 2px;
+    }
+
+    .dot.done { background: #3d7971; }
+    .task b { color: var(--ink); font-weight: 650; }
+    .soft-label { color: rgba(180,119,77,0.95); font-size: 11px; }
+
+    .ghost-icons {
+      position: absolute;
+      left: 42px;
+      bottom: 44px;
+      display: grid;
+      grid-template-columns: repeat(5, 42px);
+      gap: 18px;
+      opacity: 0.34;
+    }
+
+    .ghost-icons span {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.58);
+      border: 1px solid rgba(20,32,34,0.1);
+    }
+
+    .dock {
+      --ink: #202016;
+      --muted: rgba(32,32,22,0.62);
+      --line: rgba(82,76,42,0.16);
+      --head: #f6efd5;
+      --foot: #efe4c5;
+      --panel: rgba(255,250,232,0.86);
+      --wallpaper:
+        linear-gradient(90deg, rgba(98,85,48,0.08) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(98,85,48,0.06) 1px, transparent 1px),
+        linear-gradient(135deg, #e5d7b5, #f6edd5);
+    }
+
+    .dock-shell {
+      position: absolute;
+      inset: 34px;
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 24px 58px rgba(101,82,45,0.22);
+    }
+
+    .dock-rail {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      padding: 14px 10px;
+      background: rgba(48,47,31,0.92);
+      color: #fff7df;
+    }
+
+    .rail-date {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+    }
+
+    .rail-date b {
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .rail-date span {
+      color: rgba(255,247,223,0.62);
+      font-size: 11px;
+    }
+
+    .rail-icons {
+      display: grid;
+      align-content: start;
+      justify-items: center;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .rail-icons span {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,247,223,0.18);
+      border-radius: 8px;
+      background: rgba(255,247,223,0.08);
+      font-size: 14px;
+    }
+
+    .dock-main {
+      display: grid;
+      grid-template-rows: 58px minmax(0,1fr);
+      background: rgba(255,248,230,0.92);
+    }
+
+    .dock-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dock-top b { font-size: 15px; }
+    .dock-top span { color: var(--muted); font-size: 12px; }
+
+    .focus-body {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+    }
+
+    .focus-list {
+      padding: 18px;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .focus-add {
+      display: grid;
+      grid-template-columns: 1fr 72px;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .focus-add input {
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.6);
+      padding: 0 12px;
+      color: var(--muted);
+    }
+
+    .focus-add button {
+      border: 0;
+      border-radius: 8px;
+      background: #4c4a2f;
+      color: #fff7df;
+      font-weight: 700;
+    }
+
+    .focus-card {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 70px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: rgba(255,252,242,0.68);
+    }
+
+    .time {
+      color: #8b6d37;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .focus-card b {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .focus-card small {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 5px 8px;
+      background: rgba(137,103,48,0.12);
+      color: #7f6330;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .focus-side {
+      border-top: 1px solid var(--line);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .focus-side h3 {
+      margin: 0;
+      font-size: 13px;
+      display: none;
+    }
+
+    .folded {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: rgba(255,252,242,0.5);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .trust {
+      --ink: #f2f4ec;
+      --muted: rgba(242,244,236,0.62);
+      --line: rgba(242,244,236,0.14);
+      --head: #202724;
+      --foot: #17201f;
+      --panel: rgba(255,255,255,0.06);
+      --wallpaper:
+        linear-gradient(90deg, rgba(242,244,236,0.06) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(242,244,236,0.05) 1px, transparent 1px),
+        linear-gradient(145deg, #111818, #1e2927);
+      color: var(--ink);
+    }
+
+    .trust-console {
+      position: absolute;
+      inset: 34px;
+      display: grid;
+      grid-template-rows: 64px minmax(0, 1fr) 96px;
+      border: 1px solid rgba(242,244,236,0.16);
+      border-radius: 8px;
+      background: rgba(20,28,27,0.94);
+      box-shadow: 0 26px 70px rgba(0,0,0,0.34);
+      overflow: hidden;
+    }
+
+    .trust-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 16px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .trust-top b { font-size: 15px; }
+    .trust-top span { color: var(--muted); font-size: 12px; }
+
+    .trust-main {
+      display: grid;
+      grid-template-columns: 190px minmax(0,1fr);
+      min-height: 0;
+    }
+
+    .trust-date {
+      border-right: 1px solid var(--line);
+      padding: 18px;
+      display: grid;
+      align-content: start;
+      gap: 18px;
+    }
+
+    .trust-date .big {
+      font-size: 60px;
+      line-height: 0.92;
+      font-weight: 760;
+    }
+
+    .trust-stat {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .trust-work {
+      display: grid;
+      grid-template-rows: 70px minmax(0,1fr);
+      min-width: 0;
+    }
+
+    .trust-add {
+      display: grid;
+      grid-template-columns: 1fr 90px;
+      gap: 12px;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .trust-add input {
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+      color: var(--ink);
+      padding: 0 12px;
+    }
+
+    .trust-add button {
+      height: 38px;
+      border: 0;
+      border-radius: 8px;
+      background: #9bd5bd;
+      color: #0e1716;
+      font-weight: 760;
+    }
+
+    .trust-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 16px;
+      align-content: start;
+    }
+
+    .trust-card {
+      min-height: 112px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.045);
+      padding: 14px;
+    }
+
+    .trust-card h3 {
+      margin: 0 0 12px;
+      font-size: 13px;
+    }
+
+    .trust-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .trust-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line);
+    }
+
+    .trust-bottom div {
+      padding: 14px 16px;
+      border-right: 1px solid var(--line);
+    }
+
+    .trust-bottom div:last-child { border-right: 0; }
+    .trust-bottom b { display: block; margin-bottom: 4px; font-size: 12px; }
+    .trust-bottom span { color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+    @media (max-width: 900px) {
+      .page { padding: 18px; }
+      .intro { display: grid; }
+      .intro aside { text-align: left; }
+      .directions { grid-template-columns: 1fr; }
+      .direction { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="intro">
+      <div>
+        <h1>日历清单 · 痛点驱动三方向</h1>
+        <p>基于 `user-pain-points.md` 重新设计：优先解决 P0 痛点，尤其是桌面融合、智能透明、鼠标穿透、快速添加、今日聚焦、温柔提醒、性能克制和数据可信。</p>
+      </div>
+      <aside>这 3 个方向不是主题换色。它们分别用“环境覆盖层 / 侧边焦点坞 / 可信控制台”解决同一组痛点，产品气质和交互心智不同。</aside>
+    </section>
+
+    <section class="directions">
+      <article class="direction ambient">
+        <header class="head">
+          <h2>A · 环境覆盖层 Ambient Overlay</h2>
+          <p>默认像桌面壁纸的一部分，只在文字附近生成自适应对比度遮罩。主状态是只看和鼠标穿透，交互入口被压到最少。</p>
+          <div class="chips">
+            <span class="chip">VP-01/02/03</span>
+            <span class="chip">IE-01</span>
+            <span class="chip">零侵入感</span>
+            <span class="chip">智能透明</span>
+          </div>
+        </header>
+        <div class="canvas">
+          <div class="ghost-icons"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="ambient-layer">
+            <section class="ambient-date">
+              <div class="big">08</div>
+              <span>周五 · 五月<br />立夏后第三天</span>
+              <span>今日 3 件事，1 个温柔提醒</span>
+              <div class="ambient-switches">
+                <div class="switch-row"><span>鼠标穿透</span><span class="toggle"></span></div>
+                <div class="switch-row"><span>智能透明</span><span class="toggle"></span></div>
+                <div class="switch-row"><span>低干扰</span><span class="toggle"></span></div>
+              </div>
+            </section>
+            <section class="ambient-main">
+              <div class="mask-card">
+                <h3>快速添加</h3>
+                <div class="quick"><input value="想到就写，回车保存..." /><button>+</button></div>
+              </div>
+              <div class="mask-card">
+                <h3>今日聚焦</h3>
+                <div class="task-list">
+                  <div class="task"><span class="dot done"></span><span><b>整理提醒补偿逻辑</b><br />已完成，不再占注意力</span><span></span></div>
+                  <div class="task"><span class="dot"></span><span><b>17:30 评审设计方向</b><br />提醒 17:15，默认静默</span><span class="soft-label">提醒</span></div>
+                  <div class="task"><span class="dot"></span><span><b>补齐导出异常提示</b><br />今天可做</span><span></span></div>
+                </div>
+              </div>
+              <div class="mask-card">
+                <h3>被折叠的压力</h3>
+                <div class="task-list">
+                  <div class="task"><span class="dot"></span><span>逾期 4 项已灰显折叠</span><span></span></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <footer class="foot">
+          <div class="mini"><strong>小尺寸</strong><div><span>08 周五</span><span>今日 3 件</span><span>穿透开启</span></div></div>
+          <p><b>设计判断</b>最直接解决“像补丁贴在桌面上”和“挡住图标”的问题。适合作为桌面融合最强的方向。风险是功能入口太隐，需要靠快捷键、托盘和悬浮唤醒补足可发现性。</p>
+        </footer>
+      </article>
+
+      <article class="direction dock">
+        <header class="head">
+          <h2>B · 侧边焦点坞 Focus Dock</h2>
+          <p>把常驻形态收成屏幕边缘的一条窄坞，展开后才显示今日清单。核心是少挡桌面图标、快速记录、只展示今天可做的事。</p>
+          <div class="chips">
+            <span class="chip">VP-04</span>
+            <span class="chip">IE-02/03</span>
+            <span class="chip">FP-01/02</span>
+            <span class="chip">3 断点</span>
+          </div>
+        </header>
+        <div class="canvas">
+          <div class="dock-shell">
+            <aside class="dock-rail">
+              <div class="rail-date"><b>08</b><span>周五</span></div>
+              <div class="rail-icons"><span>＋</span><span>今</span><span>◷</span><span>✓</span></div>
+              <div class="rail-date"><span>80MB<br />目标</span></div>
+            </aside>
+            <section class="dock-main">
+              <div class="dock-top"><b>今日焦点</b><span>工作时间低干扰 · 提醒静默</span></div>
+              <div class="focus-body">
+                <div class="focus-list">
+                  <div class="focus-add"><input value="Ctrl+Shift+N 快速添加..." /><button>添加</button></div>
+                  <div class="focus-card"><span class="time">现在</span><div><b>补齐导出异常提示</b><small>今天可做，不标红</small></div><span class="pill">聚焦</span></div>
+                  <div class="focus-card"><span class="time">17:15</span><div><b>设计评审提醒</b><small>右下角静默 Toast，可稍后 15 分钟</small></div><span class="pill">温柔提醒</span></div>
+                  <div class="focus-card"><span class="time">完成</span><div><b>整理提醒补偿逻辑</b><small>保留完成感，不制造压力</small></div><span class="pill">已完成</span></div>
+                </div>
+                <aside class="focus-side">
+                  <h3>压力收纳</h3>
+                  <div class="folded"><b>压力收纳</b><br />逾期 4 项已折叠，默认不使用大面积红色。</div>
+                  <h3>布局断点</h3>
+                  <div class="folded"><b>布局断点</b><br />小：日期 + 3 件事。中：今日焦点。大：周视图与便签。</div>
+                  <h3>会议模式</h3>
+                  <div class="folded"><b>会议模式</b><br />投屏或会议时段内，声音关闭，只保留静默通知。</div>
+                </aside>
+              </div>
+            </section>
+          </div>
+        </div>
+        <footer class="foot">
+          <div class="mini"><strong>窄坞</strong><div><span>08</span><span>3 件聚焦</span><span>Ctrl+Shift+N</span></div></div>
+          <p><b>设计判断</b>最强地回应“别挡桌面”和“刚想到就要记”。适合白领 8h 常驻办公。风险是日历存在感弱，更像任务工具，需要在展开态补足日期与周节奏。</p>
+        </footer>
+      </article>
+
+      <article class="direction trust">
+        <header class="head">
+          <h2>C · 可信控制台 Trust Console</h2>
+          <p>正面回应性能和数据焦虑：界面里明确展示备份、导出、资源模式和提醒状态。它更像一个克制的本地工作台。</p>
+          <div class="chips">
+            <span class="chip">PT-01/02/03</span>
+            <span class="chip">FP-04</span>
+            <span class="chip">数据可信</span>
+            <span class="chip">性能模式</span>
+          </div>
+        </header>
+        <div class="canvas">
+          <div class="trust-console">
+            <div class="trust-top"><b>本地可信日历</b><span>空闲 46MB · 备份正常 · 静默提醒</span></div>
+            <div class="trust-main">
+              <aside class="trust-date">
+                <div class="big">08<br />周五</div>
+                <div class="trust-stat"><span>今日聚焦</span><b>3</b></div>
+                <div class="trust-stat"><span>下次提醒</span><b>17:15</b></div>
+                <div class="trust-stat"><span>备份</span><b>正常</b></div>
+                <div class="trust-stat"><span>性能模式</span><b>自动</b></div>
+              </aside>
+              <section class="trust-work">
+                <div class="trust-add"><input value="快速添加，不等待主界面加载..." /><button>保存</button></div>
+                <div class="trust-grid">
+                  <div class="trust-card"><h3>今日清单</h3><p>只展示今天可做的 3 件。逾期项默认折叠，降低打开时的心理压力。</p></div>
+                  <div class="trust-card"><h3>温柔提醒</h3><p>默认静默 Toast。会议模式下不响铃、不弹大窗口，只提供稍后提醒。</p></div>
+                  <div class="trust-card"><h3>本周回顾</h3><p>已完成 11 件，其中 2 件星标。让用户看到完成感，而不是只看到未来压力。</p></div>
+                  <div class="trust-card"><h3>数据安全</h3><p>存储位置可见，今日 09:00 已自动备份。导出 JSON / ICS 随时可用。</p></div>
+                </div>
+              </section>
+            </div>
+            <div class="trust-bottom">
+              <div><b>资源克制</b><span>低性能设备自动关闭模糊、阴影和动画。</span></div>
+              <div><b>数据路径</b><span>默认用户文档目录，重装系统前可一键迁移。</span></div>
+              <div><b>纯净感</b><span>无强推、无账号依赖、无焦虑红色瀑布。</span></div>
+            </div>
+          </div>
+        </div>
+        <footer class="foot">
+          <div class="mini"><strong>可信小窗</strong><div><span>46MB 空闲</span><span>备份正常</span><span>3 件聚焦</span></div></div>
+          <p><b>设计判断</b>最能解决“常驻软件不可信”的问题，尤其是资源占用、备份、导出和卸载焦虑。风险是桌面融合弱一些，更偏专业本地工具。</p>
+        </footer>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

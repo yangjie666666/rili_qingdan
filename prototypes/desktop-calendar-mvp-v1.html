@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>桌面日历清单 - 高保真原型</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2323706f'/%3E%3Cpath d='M9 10h14M10 15h3M15 15h3M20 15h2M10 20h3M15 20h3M20 20h2' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    /*
+      Assumptions:
+      - V0 是 Windows 桌面常驻工具，不是完整 Web App。
+      - 主题验证先做 3 个高质量方向，不做主题市场。
+      - 数据为原型内容，后续由 SQLite 服务替换。
+    */
+    :root {
+      --bg: #e9edf2;
+      --surface: rgba(252, 253, 252, 0.9);
+      --surface-strong: rgba(255, 255, 255, 0.96);
+      --ink: #182026;
+      --muted: #64717d;
+      --hairline: rgba(35, 48, 56, 0.12);
+      --accent: #23706f;
+      --accent-soft: rgba(35, 112, 111, 0.12);
+      --warn: #bf6a3a;
+      --holiday: #b84a43;
+      --shadow: 0 24px 80px rgba(45, 57, 68, 0.18);
+      --radius: 8px;
+      --opacity: 0.94;
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    :root[data-theme="graphite"] {
+      --bg: #161819;
+      --surface: rgba(33, 36, 37, 0.9);
+      --surface-strong: rgba(41, 44, 45, 0.96);
+      --ink: #edf0ed;
+      --muted: #a3aaa5;
+      --hairline: rgba(238, 242, 238, 0.12);
+      --accent: #8db8a3;
+      --accent-soft: rgba(141, 184, 163, 0.14);
+      --warn: #d8ae6f;
+      --holiday: #e28a7d;
+      --shadow: 0 26px 90px rgba(0, 0, 0, 0.36);
+    }
+
+    :root[data-theme="paper"] {
+      --bg: #eee8dc;
+      --surface: rgba(255, 252, 244, 0.9);
+      --surface-strong: rgba(255, 253, 247, 0.97);
+      --ink: #2a251f;
+      --muted: #756d62;
+      --hairline: rgba(80, 67, 48, 0.14);
+      --accent: #87694d;
+      --accent-soft: rgba(135, 105, 77, 0.13);
+      --warn: #a35c35;
+      --holiday: #aa493f;
+      --shadow: 0 24px 70px rgba(92, 75, 50, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background:
+        linear-gradient(120deg, rgba(255,255,255,0.46), transparent 32%),
+        radial-gradient(circle at 82% 18%, rgba(255,255,255,0.38), transparent 26%),
+        var(--bg);
+    }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    .prototype-shell {
+      width: min(1180px, 100%);
+      min-height: 720px;
+      border: 1px solid rgba(255,255,255,0.42);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.18);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(24px);
+    }
+
+    .desktop-window {
+      opacity: var(--opacity);
+      min-height: 688px;
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      background: var(--surface);
+      overflow: hidden;
+      backdrop-filter: blur(30px) saturate(1.08);
+    }
+
+    .titlebar {
+      height: 46px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 18px;
+      padding: 0 14px 0 16px;
+      border-bottom: 1px solid var(--hairline);
+      background: color-mix(in srgb, var(--surface-strong) 76%, transparent);
+      user-select: none;
+    }
+
+    .window-dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--muted);
+      opacity: 0.55;
+    }
+
+    .dot.close { background: #d76d62; opacity: 0.9; }
+    .dot.min { background: #d7b45f; opacity: 0.9; }
+    .dot.max { background: #69aa76; opacity: 0.9; }
+
+    .app-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .app-name strong {
+      font-size: 14px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .icon-btn, .theme-btn {
+      height: 30px;
+      border: 1px solid var(--hairline);
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--surface-strong) 74%, transparent);
+      cursor: pointer;
+    }
+
+    .icon-btn {
+      width: 30px;
+      display: grid;
+      place-items: center;
+    }
+
+    .theme-btn {
+      padding: 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .theme-btn.active {
+      color: var(--ink);
+      border-color: color-mix(in srgb, var(--accent) 42%, var(--hairline));
+      background: var(--accent-soft);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(470px, 1.05fr) minmax(360px, 0.95fr);
+      gap: 14px;
+      padding: 14px;
+    }
+
+    .panel {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--surface-strong) 86%, transparent);
+      min-width: 0;
+    }
+
+    .calendar-panel {
+      padding: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 26px;
+      line-height: 1.15;
+      font-weight: 680;
+    }
+
+    h2 {
+      font-size: 17px;
+      line-height: 1.25;
+      font-weight: 650;
+    }
+
+    .date-switch {
+      display: flex;
+      gap: 6px;
+    }
+
+    .week-row, .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .week-row {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .day {
+      min-height: 74px;
+      border: 1px solid var(--hairline);
+      border-radius: 7px;
+      padding: 7px;
+      background: color-mix(in srgb, var(--surface) 74%, transparent);
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .day:hover {
+      transform: translateY(-1px);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--hairline));
+    }
+
+    .day.muted {
+      opacity: 0.45;
+    }
+
+    .day.selected {
+      border-color: color-mix(in srgb, var(--accent) 70%, var(--hairline));
+      background: var(--accent-soft);
+    }
+
+    .day.today {
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .solar {
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    .lunar {
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .holiday {
+      color: var(--holiday);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .event-dot {
+      width: 6px;
+      height: 6px;
+      margin-top: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .today-panel {
+      padding: 16px;
+    }
+
+    .today-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .quick-add {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin: 16px 0 12px;
+    }
+
+    .quick-add input {
+      min-width: 0;
+      height: 38px;
+      border: 1px solid var(--hairline);
+      border-radius: 7px;
+      padding: 0 12px;
+      background: color-mix(in srgb, var(--surface) 86%, transparent);
+      outline: none;
+    }
+
+    .primary-btn {
+      height: 38px;
+      border: 0;
+      border-radius: 7px;
+      padding: 0 13px;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      font-weight: 620;
+    }
+
+    .task-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .task {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      border: 1px solid var(--hairline);
+      border-radius: 7px;
+      padding: 8px 10px;
+      background: color-mix(in srgb, var(--surface) 76%, transparent);
+    }
+
+    .check {
+      width: 18px;
+      height: 18px;
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--hairline));
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: transparent;
+      background: transparent;
+    }
+
+    .task.done .check {
+      color: white;
+      background: var(--accent);
+    }
+
+    .task-title {
+      min-width: 0;
+      font-size: 13px;
+    }
+
+    .task.done .task-title {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .task-time {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .note-panel {
+      padding: 16px;
+    }
+
+    .note-paper {
+      margin-top: 12px;
+      border: 1px solid var(--hairline);
+      border-radius: 7px;
+      background:
+        linear-gradient(to bottom, transparent 31px, color-mix(in srgb, var(--hairline) 70%, transparent) 32px),
+        color-mix(in srgb, var(--surface) 84%, transparent);
+      background-size: 100% 32px;
+      min-height: 154px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 154px;
+      resize: vertical;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      padding: 9px 12px;
+      line-height: 32px;
+      color: var(--ink);
+    }
+
+    .note-foot {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .insight-panel {
+      padding: 14px 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .insight-row {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      min-height: 38px;
+    }
+
+    .insight-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .insight-title {
+      font-size: 13px;
+      font-weight: 620;
+    }
+
+    .insight-sub {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .chip {
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      padding: 4px 8px;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .settings-strip {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--hairline);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .opacity-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      width: 150px;
+    }
+
+    @media (max-width: 920px) {
+      body { padding: 14px; }
+      .prototype-shell { min-height: auto; padding: 10px; }
+      .desktop-window { min-height: auto; }
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .day {
+        min-height: 62px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .titlebar {
+        grid-template-columns: 1fr;
+        height: auto;
+        padding: 12px;
+      }
+      .window-dots { display: none; }
+      .toolbar {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+      .calendar-panel {
+        padding: 12px;
+      }
+      .week-row, .calendar-grid {
+        gap: 5px;
+      }
+      .day {
+        min-height: 52px;
+        padding: 5px;
+      }
+      .lunar, .holiday {
+        display: none;
+      }
+      .settings-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="prototype-shell" aria-label="桌面日历清单高保真原型">
+    <section class="desktop-window">
+      <header class="titlebar">
+        <div class="window-dots" aria-hidden="true">
+          <span class="dot close"></span>
+          <span class="dot min"></span>
+          <span class="dot max"></span>
+        </div>
+        <div class="app-name">
+          <div class="mark" data-lucide="calendar-days"></div>
+          <strong>日历清单</strong>
+        </div>
+        <nav class="toolbar" aria-label="原型工具栏">
+          <button class="theme-btn active" data-theme-btn="light">瓷白</button>
+          <button class="theme-btn" data-theme-btn="graphite">石墨</button>
+          <button class="theme-btn" data-theme-btn="paper">纸感</button>
+          <button class="icon-btn" title="置顶" data-lucide="pin"></button>
+          <button class="icon-btn" title="设置" data-lucide="settings-2"></button>
+        </nav>
+      </header>
+
+      <div class="main-grid">
+        <section class="panel calendar-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">2026 · 五月</p>
+              <h1>今天是周三，立夏后第一天</h1>
+            </div>
+            <div class="date-switch">
+              <button class="icon-btn" title="上个月" data-lucide="chevron-left"></button>
+              <button class="icon-btn" title="下个月" data-lucide="chevron-right"></button>
+            </div>
+          </div>
+
+          <div class="week-row" aria-hidden="true">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="panel today-panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow" id="selectedDateLabel">5 月 6 日</p>
+                <h2>今日清单</h2>
+                <div class="today-meta">
+                  <span>3 个待办 · 1 个提醒</span>
+                  <span>农历三月二十</span>
+                </div>
+              </div>
+              <span class="chip">本地保存</span>
+            </div>
+
+            <form class="quick-add" id="taskForm">
+              <input id="taskInput" type="text" placeholder="输入一个待办，例如：整理产品原型反馈">
+              <button class="primary-btn" type="submit">添加</button>
+            </form>
+
+            <div class="task-list" id="taskList"></div>
+          </section>
+
+          <section class="panel note-panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">便签</p>
+                <h2>桌面随手记</h2>
+              </div>
+              <span class="chip">自动保存</span>
+            </div>
+            <div class="note-paper">
+              <textarea spellcheck="false">V0 只做本地优先：
+1. 常驻桌面
+2. 日历 + 今日待办 + 便签
+3. 提醒可靠性优先</textarea>
+            </div>
+            <p class="note-foot">刚刚保存 · 数据未来写入 SQLite</p>
+          </section>
+
+          <section class="panel insight-panel">
+            <div class="insight-row">
+              <div class="insight-icon" data-lucide="bell"></div>
+              <div>
+                <p class="insight-title">15:30 产品原型评审</p>
+                <p class="insight-sub">提前 10 分钟提醒 · Windows 通知</p>
+              </div>
+              <span class="chip">提醒</span>
+            </div>
+            <div class="insight-row">
+              <div class="insight-icon" data-lucide="cloud-off"></div>
+              <div>
+                <p class="insight-title">离线可用</p>
+                <p class="insight-sub">不登录也能创建任务和便签</p>
+              </div>
+              <span class="chip">V0</span>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="settings-strip">
+        <span>设计假设：默认主题足够好看，再用明暗模式和透明度覆盖 80% 桌面场景。</span>
+        <label class="opacity-control">
+          透明度
+          <input id="opacityRange" type="range" min="82" max="100" value="94">
+        </label>
+      </footer>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    const days = [
+      { n: 27, lunar: "十一", muted: true },
+      { n: 28, lunar: "十二", muted: true },
+      { n: 29, lunar: "十三", muted: true },
+      { n: 30, lunar: "十四", muted: true },
+      { n: 1, lunar: "劳动节", holiday: "休", event: true },
+      { n: 2, lunar: "十六", holiday: "休" },
+      { n: 3, lunar: "十七", holiday: "休" },
+      { n: 4, lunar: "青年节", holiday: "休" },
+      { n: 5, lunar: "立夏", holiday: "休" },
+      { n: 6, lunar: "二十", today: true, selected: true, event: true },
+      { n: 7, lunar: "廿一" },
+      { n: 8, lunar: "廿二", event: true },
+      { n: 9, lunar: "廿三" },
+      { n: 10, lunar: "母亲节", holiday: "节" },
+      { n: 11, lunar: "廿五" },
+      { n: 12, lunar: "廿六" },
+      { n: 13, lunar: "廿七" },
+      { n: 14, lunar: "廿八" },
+      { n: 15, lunar: "廿九", event: true },
+      { n: 16, lunar: "三十" },
+      { n: 17, lunar: "四月" },
+      { n: 18, lunar: "初二" },
+      { n: 19, lunar: "初三" },
+      { n: 20, lunar: "初四" },
+      { n: 21, lunar: "小满", holiday: "节气" },
+      { n: 22, lunar: "初六" },
+      { n: 23, lunar: "初七" },
+      { n: 24, lunar: "初八" },
+      { n: 25, lunar: "初九" },
+      { n: 26, lunar: "初十" },
+      { n: 27, lunar: "十一" },
+      { n: 28, lunar: "十二" },
+      { n: 29, lunar: "十三" },
+      { n: 30, lunar: "十四" },
+      { n: 31, lunar: "十五" }
+    ];
+
+    const tasks = [
+      { title: "确认 V0 功能边界和设计风格", time: "10:30", done: true },
+      { title: "整理桌面日历竞品收费点", time: "14:00", done: false },
+      { title: "评审高保真原型第一版", time: "15:30", done: false }
+    ];
+
+    const calendarGrid = document.querySelector("#calendarGrid");
+    const selectedDateLabel = document.querySelector("#selectedDateLabel");
+    const taskList = document.querySelector("#taskList");
+
+    function renderCalendar() {
+      calendarGrid.innerHTML = days.map((day) => `
+        <button class="day ${day.muted ? "muted" : ""} ${day.today ? "today" : ""} ${day.selected ? "selected" : ""}" data-day="${day.n}">
+          <span class="day-top">
+            <span class="solar">${day.n}</span>
+            <span class="lunar">${day.lunar}</span>
+          </span>
+          ${day.holiday ? `<p class="holiday">${day.holiday}</p>` : ""}
+          ${day.event ? `<span class="event-dot"></span>` : ""}
+        </button>
+      `).join("");
+
+      document.querySelectorAll(".day").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".day").forEach((d) => d.classList.remove("selected"));
+          button.classList.add("selected");
+          selectedDateLabel.textContent = `5 月 ${button.dataset.day} 日`;
+        });
+      });
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = tasks.map((task, index) => `
+        <article class="task ${task.done ? "done" : ""}">
+          <button class="check" type="button" data-task="${index}">✓</button>
+          <span class="task-title">${task.title}</span>
+          <span class="task-time">${task.time}</span>
+        </article>
+      `).join("");
+
+      document.querySelectorAll(".check").forEach((button) => {
+        button.addEventListener("click", () => {
+          tasks[Number(button.dataset.task)].done = !tasks[Number(button.dataset.task)].done;
+          renderTasks();
+        });
+      });
+    }
+
+    document.querySelector("#taskForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.querySelector("#taskInput");
+      const title = input.value.trim();
+      if (!title) return;
+      tasks.unshift({ title, time: "无提醒", done: false });
+      input.value = "";
+      renderTasks();
+    });
+
+    document.querySelectorAll("[data-theme-btn]").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("[data-theme-btn]").forEach((b) => b.classList.remove("active"));
+        button.classList.add("active");
+        const theme = button.dataset.themeBtn;
+        if (theme === "light") {
+          document.documentElement.removeAttribute("data-theme");
+        } else {
+          document.documentElement.dataset.theme = theme;
+        }
+      });
+    });
+
+    document.querySelector("#opacityRange").addEventListener("input", (event) => {
+      document.documentElement.style.setProperty("--opacity", Number(event.target.value) / 100);
+    });
+
+    renderCalendar();
+    renderTasks();
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
